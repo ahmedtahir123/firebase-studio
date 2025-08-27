@@ -1,6 +1,8 @@
+'use server';
+
 import { db } from '@/lib/firebase';
 import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where } from 'firebase/firestore';
-import type { Animal, Expense, Payment, BreedingEvent } from '@/lib/types';
+import type { Animal, Expense, Payment, BreedingEvent, WeightRecord } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
 
 
@@ -32,8 +34,21 @@ export async function getAnimalsForSale(): Promise<Animal[]> {
       return { id: doc.id, ...data, created_date, updated_date } as Animal;
     });
     return animalList;
-  }
+}
   
+export async function getAnimalsByCustomer(customerName: string): Promise<Animal[]> {
+    const animalsCol = collection(db, 'animals');
+    const q = query(animalsCol, where('customer_name', '==', customerName));
+    const animalSnapshot = await getDocs(q);
+    const animalList = animalSnapshot.docs.map(doc => {
+        const data = doc.data();
+        const created_date = data.created_date instanceof Timestamp ? serializeFirestoreTimestamp(data.created_date) : new Date().toISOString();
+        const updated_date = data.updated_date instanceof Timestamp ? serializeFirestoreTimestamp(data.updated_date) : new Date().toISOString();
+        return { id: doc.id, ...data, created_date, updated_date } as Animal;
+    });
+    return animalList;
+}
+
 
 export async function addAnimal(animalData: Omit<Animal, 'id' | 'created_date' | 'updated_date'>): Promise<string> {
     const animalsCol = collection(db, 'animals');
@@ -56,6 +71,19 @@ export async function updateAnimal(animalId: string, animalData: Partial<Omit<An
 export async function deleteAnimal(animalId: string): Promise<void> {
     const animalRef = doc(db, 'animals', animalId);
     await deleteDoc(animalRef);
+}
+
+// Weight Records
+export async function getWeightRecords(animalId: string): Promise<WeightRecord[]> {
+    const recordsCol = collection(db, 'weight_records');
+    const q = query(recordsCol, where('animal_id', '==', animalId));
+    const recordSnapshot = await getDocs(q);
+    const recordList = recordSnapshot.docs.map(doc => {
+      const data = doc.data();
+      const date_recorded = data.date_recorded instanceof Timestamp ? serializeFirestoreTimestamp(data.date_recorded) : new Date().toISOString();
+      return { id: doc.id, ...data, date_recorded } as WeightRecord;
+    });
+    return recordList;
 }
 
 

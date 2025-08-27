@@ -1,5 +1,5 @@
 import { MOCK_CUSTOMER_USER } from '@/lib/constants';
-import { mockAnimals, mockWeightRecords } from '@/lib/mock-data';
+import { getAnimalsByCustomer, getWeightRecords } from '@/services/firestore';
 import {
   Card,
   CardContent,
@@ -11,10 +11,8 @@ import { Activity, CreditCard, Droplets } from 'lucide-react';
 import { CustomerAnimalCard } from '@/components/customer/customer-animal-card';
 import { PageHeader } from '@/components/shared/page-header';
 
-export default function CustomerAnimalsPage() {
-  const customerAnimals = mockAnimals.filter(
-    (animal) => animal.customer_name === MOCK_CUSTOMER_USER.full_name
-  );
+export default async function CustomerAnimalsPage() {
+  const customerAnimals = await getAnimalsByCustomer(MOCK_CUSTOMER_USER.full_name);
   
   const totalAnimals = customerAnimals.length;
   const totalValue = customerAnimals.reduce((sum, a) => sum + a.estimated_value, 0);
@@ -78,8 +76,8 @@ export default function CustomerAnimalsPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {customerAnimals.map((animal) => {
-            const weightRecords = mockWeightRecords.filter(wr => wr.animal_id === animal.id);
+        {customerAnimals.map(async (animal) => {
+            const weightRecords = await getWeightRecords(animal.id);
             return (
                 <CustomerAnimalCard key={animal.id} animal={animal} weightRecords={weightRecords} />
             )
