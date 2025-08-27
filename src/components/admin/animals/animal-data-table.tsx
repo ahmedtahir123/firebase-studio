@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
 import { AnimalFormDialog } from './animal-form-dialog';
+import type { Animal } from '@/lib/types';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -38,6 +39,7 @@ export function AnimalDataTable<TData, TValue>({
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [isFormOpen, setIsFormOpen] = React.useState(false);
+  const [selectedAnimal, setSelectedAnimal] = React.useState<Animal | undefined>(undefined);
 
   const table = useReactTable({
     data,
@@ -52,7 +54,20 @@ export function AnimalDataTable<TData, TValue>({
       sorting,
       columnFilters,
     },
+    meta: {
+        openEditDialog: (animal: Animal) => {
+            setSelectedAnimal(animal);
+            setIsFormOpen(true);
+        }
+    }
   });
+  
+  const handleOpenChange = (open: boolean) => {
+    setIsFormOpen(open);
+    if (!open) {
+      setSelectedAnimal(undefined);
+    }
+  };
 
   return (
     <div>
@@ -138,7 +153,7 @@ export function AnimalDataTable<TData, TValue>({
           Next
         </Button>
       </div>
-      <AnimalFormDialog open={isFormOpen} onOpenChange={setIsFormOpen} />
+      <AnimalFormDialog open={isFormOpen} onOpenChange={handleOpenChange} animal={selectedAnimal} />
     </div>
   );
 }

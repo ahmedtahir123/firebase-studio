@@ -39,12 +39,13 @@ import {
   MOCK_ADMIN_USER
 } from '@/lib/constants';
 import { Switch } from '@/components/ui/switch';
-import { getAnimalValuation, addAnimalAction } from '@/app/actions';
-import { useState, useTransition } from 'react';
+import { getAnimalValuation, addAnimalAction, updateAnimalAction } from '@/app/actions';
+import { useState, useTransition, useEffect } from 'react';
 import { Loader, WandSparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useRouter } from 'next/navigation';
+import type { Animal } from '@/lib/types';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name is too short'),
@@ -70,9 +71,10 @@ type AnimalFormValues = z.infer<typeof formSchema>;
 interface AnimalFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  animal?: Animal;
 }
 
-export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) {
+export function AnimalFormDialog({ open, onOpenChange, animal }: AnimalFormDialogProps) {
   const [isAiValuating, startAiValuationTransition] = useTransition();
   const [isSubmitting, startSubmittingTransition] = useTransition();
   const [aiReasoning, setAiReasoning] = useState('');
@@ -96,29 +98,60 @@ export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) 
     },
   });
 
-  function onSubmit(values: AnimalFormValues) {
+  useEffect(() => {
+    if (animal) {
+        form.reset(animal);
+    } else {
+        form.reset({
+             name: '',
+            type: 'cow',
+            breed: '',
+            age_months: 12,
+            current_weight: 100,
+            initial_weight: 50,
+            ownership_type: 'farmer_owned',
+            health_status: 'good',
+            gender: 'male',
+            location: '',
+            vaccinations: '',
+            feeding_notes: '',
+            lineage_notes: '',
+            for_sale: false,
+            is_breeding_stock: false,
+            estimated_value: undefined,
+        });
+    }
+  }, [animal, form, open]);
+
+  async function onSubmit(values: AnimalFormValues) {
     startSubmittingTransition(async () => {
         try {
-            // In a real app, photos would be uploaded and URLs would be stored.
-            // For now, we'll use placeholders.
-            const animalData = {
-                ...values,
-                current_photos: ['https://picsum.photos/seed/new-animal/400/300'],
-                initial_photos: ['https://picsum.photos/seed/new-animal-initial/400/300'],
-                created_by: MOCK_ADMIN_USER.id, // In a real app, this would be the logged-in user's ID
-                sale_price: values.for_sale ? (values.estimated_value || 0) * 1.1 : undefined,
-            };
-            await addAnimalAction(animalData);
-            toast({
-                title: "Animal Saved!",
-                description: `${values.name} has been added to the system.`
-            });
+            if (animal) {
+                 await updateAnimalAction(animal.id, values);
+                 toast({
+                    title: "Animal Updated!",
+                    description: `${values.name} has been updated in the system.`
+                });
+            } else {
+                const animalData = {
+                    ...values,
+                    current_photos: ['https://picsum.photos/seed/new-animal/400/300'],
+                    initial_photos: ['https://picsum.photos/seed/new-animal-initial/400/300'],
+                    created_by: MOCK_ADMIN_USER.id, 
+                    sale_price: values.for_sale ? (values.estimated_value || 0) * 1.1 : undefined,
+                };
+                await addAnimalAction(animalData);
+                toast({
+                    title: "Animal Saved!",
+                    description: `${values.name} has been added to the system.`
+                });
+            }
             onOpenChange(false);
-            router.refresh(); // Re-fetches data on the page
+            router.refresh(); 
         } catch (error) {
              toast({
                 variant: 'destructive',
-                title: 'Failed to Save Animal',
+                title: `Failed to ${animal ? 'Update' : 'Save'} Animal`,
                 description: 'An error occurred while saving the animal. Please try again.',
             });
         }
@@ -163,9 +196,9 @@ export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px] md:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Add New Animal</DialogTitle>
+          <DialogTitle>{animal ? 'Edit Animal' : 'Add New Animal'}</DialogTitle>
           <DialogDescription>
-            Enter the details of the new animal to add it to your farm records.
+            {animal ? 'Update the details for this animal.' : 'Enter the details of the new animal to add it to your farm records.'}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -207,7 +240,7 @@ export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) 
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Type</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="Select animal type" />
@@ -227,7 +260,7 @@ export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) 
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Gender</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="Select gender" />
@@ -247,7 +280,7 @@ export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) 
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Health Status</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="Select health status" />
@@ -424,7 +457,7 @@ export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) 
               </Button>
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting && <Loader className="animate-spin mr-2" />}
-                Save Animal
+                {animal ? 'Update Animal' : 'Save Animal'}
               </Button>
             </DialogFooter>
           </form>

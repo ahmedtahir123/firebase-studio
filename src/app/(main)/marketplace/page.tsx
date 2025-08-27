@@ -1,4 +1,4 @@
-import { mockAnimals } from '@/lib/mock-data';
+import { getAnimalsForSale } from '@/services/firestore';
 import { MarketplaceListing } from '@/components/shared/marketplace-listing';
 import { PageHeader } from '@/components/shared/page-header';
 import {
@@ -10,8 +10,8 @@ import {
 } from '@/components/ui/select';
 import { ANIMAL_TYPES } from '@/lib/constants';
 
-export default function MarketplacePage() {
-  const animalsForSale = mockAnimals.filter((animal) => animal.for_sale);
+export default async function MarketplacePage() {
+  const animalsForSale = await getAnimalsForSale();
 
   return (
     <div className="flex flex-col gap-6">
