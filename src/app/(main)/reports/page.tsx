@@ -2,6 +2,12 @@ import { PageHeader } from '@/components/shared/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { mockAnimals, mockExpenses, mockPayments } from '@/lib/mock-data';
 import { Activity, DollarSign, TrendingUp, Users } from 'lucide-react';
+import { AnimalTypeDistributionChart } from '@/components/charts/animal-type-distribution-chart';
+import { FinancialSummaryChart } from '@/components/charts/financial-summary-chart';
+import { LivestockValueChart } from '@/components/charts/livestock-value-chart';
+import { ANIMAL_TYPES } from '@/lib/constants';
+import type { Animal, AnimalType } from '@/lib/types';
+import { subMonths, format, parseISO, startOfMonth } from 'date-fns';
 
 export default function ReportsPage() {
   const totalAnimals = mockAnimals.length;
@@ -9,6 +15,40 @@ export default function ReportsPage() {
   const totalExpenses = mockExpenses.reduce((sum, e) => sum + e.amount, 0);
   const totalRevenue = mockPayments.filter(p => p.payment_status === 'paid').reduce((sum, p) => sum + p.amount, 0);
   const netIncome = totalRevenue - totalExpenses;
+
+  // Data for AnimalTypeDistributionChart
+  const animalTypeData = ANIMAL_TYPES.map(type => ({
+    type,
+    count: mockAnimals.filter(animal => animal.type === type).length,
+  })).filter(item => item.count > 0);
+
+  // Data for FinancialSummaryChart
+  const financialMonths = Array.from({ length: 6 }, (_, i) => subMonths(new Date(), i))
+    .map(date => format(startOfMonth(date), 'yyyy-MM'))
+    .reverse();
+
+  const financialData = financialMonths.map(month => {
+    const revenue = mockPayments
+      .filter(p => p.paid_date && format(parseISO(p.paid_date), 'yyyy-MM') === month)
+      .reduce((sum, p) => sum + p.amount, 0);
+    const expenses = mockExpenses
+      .filter(e => format(parseISO(e.expense_date), 'yyyy-MM') === month)
+      .reduce((sum, e) => sum + e.amount, 0);
+    return {
+      month: format(parseISO(`${month}-01`), 'MMM yy'),
+      revenue,
+      expenses,
+    };
+  });
+  
+  // Data for LivestockValueChart
+  const livestockValueData = ANIMAL_TYPES.map(type => ({
+    type,
+    value: mockAnimals
+      .filter(animal => animal.type === type)
+      .reduce((sum, animal) => sum + animal.estimated_value, 0),
+  })).filter(item => item.value > 0);
+
 
   return (
     <div className="flex flex-col gap-6">
@@ -74,16 +114,36 @@ export default function ReportsPage() {
           </CardContent>
         </Card>
       </div>
-       <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm mt-6">
-        <div className="flex flex-col items-center gap-1 text-center">
-          <h3 className="text-2xl font-bold tracking-tight">
-            Detailed Reporting Coming Soon
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            Check back later for advanced visual reports and analytics.
-          </p>
-        </div>
-      </div>
+
+       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <Card className="lg:col-span-1">
+              <CardHeader>
+                  <CardTitle>Animal Type Distribution</CardTitle>
+                  <CardDescription>Breakdown of livestock by type.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                  <AnimalTypeDistributionChart data={animalTypeData} />
+              </CardContent>
+          </Card>
+           <Card className="lg:col-span-2">
+              <CardHeader>
+                  <CardTitle>Last 6 Months Financials</CardTitle>
+                  <CardDescription>Revenue vs. Expenses overview.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                  <FinancialSummaryChart data={financialData} />
+              </CardContent>
+          </Card>
+       </div>
+       <Card>
+          <CardHeader>
+              <CardTitle>Livestock Value by Type</CardTitle>
+              <CardDescription>Total estimated value for each animal category.</CardDescription>
+          </CardHeader>
+          <CardContent>
+              <LivestockValueChart data={livestockValueData} />
+          </CardContent>
+        </Card>
     </div>
   );
 }
