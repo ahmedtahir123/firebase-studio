@@ -23,8 +23,8 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
+import { ExpenseFormDialog } from './expense-form-dialog';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -36,8 +36,10 @@ export function ExpensesDataTable<TData, TValue>({
   data,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const { toast } = useToast();
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
+    []
+  );
+  const [isFormOpen, setIsFormOpen] = React.useState(false);
 
   const table = useReactTable({
     data,
@@ -54,13 +56,6 @@ export function ExpensesDataTable<TData, TValue>({
     },
   });
 
-  const handleAddExpense = () => {
-    toast({
-      title: 'Feature Coming Soon',
-      description: 'Adding new expenses will be enabled shortly.',
-    });
-  };
-
   return (
     <div>
       <div className="flex items-center justify-between py-4">
@@ -74,7 +69,7 @@ export function ExpensesDataTable<TData, TValue>({
           }
           className="max-w-sm"
         />
-        <Button onClick={handleAddExpense}>
+        <Button onClick={() => setIsFormOpen(true)}>
           <PlusCircle className="mr-2 h-4 w-4" />
           Add Expense
         </Button>
@@ -147,6 +142,7 @@ export function ExpensesDataTable<TData, TValue>({
           Next
         </Button>
       </div>
+      <ExpenseFormDialog open={isFormOpen} onOpenChange={setIsFormOpen} />
     </div>
   );
 }
