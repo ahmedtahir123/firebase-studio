@@ -1,13 +1,17 @@
 import { PageHeader } from '@/components/shared/page-header';
-import { mockPayments, mockAnimals } from '@/lib/mock-data';
+import { getPayments, getAnimals } from '@/services/firestore';
 import { PaymentsDataTable } from '@/components/admin/payments/payments-data-table';
 import { columns } from '@/components/admin/payments/columns';
 import type { PaymentWithAnimalName } from '@/lib/types';
 
-export default function PaymentsPage() {
-  const paymentData: PaymentWithAnimalName[] = mockPayments.map((p) => ({
+export default async function PaymentsPage() {
+  const [payments, animals] = await Promise.all([getPayments(), getAnimals()]);
+
+  const animalMap = new Map(animals.map((a) => [a.id, a.name]));
+
+  const paymentData: PaymentWithAnimalName[] = payments.map((p) => ({
     ...p,
-    animal_name: mockAnimals.find((a) => a.id === p.animal_id)?.name || 'N/A',
+    animal_name: animalMap.get(p.animal_id) || 'N/A',
   }));
 
   return (
@@ -16,7 +20,7 @@ export default function PaymentsPage() {
         title="Financial Management"
         description="Track payments, manage expenses, and view financial reports."
       />
-      <PaymentsDataTable columns={columns} data={paymentData} />
+      <PaymentsDataTable columns={columns} data={paymentData} animals={animals} />
     </div>
   );
 }

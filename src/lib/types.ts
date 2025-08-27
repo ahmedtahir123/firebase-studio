@@ -53,8 +53,8 @@ export interface Payment {
   amount: number;
   payment_type: PaymentType;
   payment_status: PaymentStatus;
-  due_date: string;
-  paid_date?: string;
+  due_date: string; // ISO String
+  paid_date?: string; // ISO String
   notes: string;
 }
 

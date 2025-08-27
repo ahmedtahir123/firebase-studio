@@ -17,9 +17,32 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+  } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { updatePaymentAction, deletePaymentAction } from '@/app/actions';
 
-const PAYMENT_STATUS_OPTIONS: PaymentStatus[] = ['paid', 'pending', 'overdue'];
+
+// This type is used to add the openEditDialog function to the table meta
+declare module '@tanstack/react-table' {
+    interface TableMeta<TData> {
+      openEditDialog: (data: TData) => void
+    }
+  }
+
+
+const PAYMENT_STATUS_OPTIONS: PaymentStatus[] = ['pending', 'paid', 'overdue'];
 
 export const columns: ColumnDef<PaymentWithAnimalName>[] = [
   {
@@ -75,51 +98,105 @@ export const columns: ColumnDef<PaymentWithAnimalName>[] = [
     cell: function Actions({ row, table }) {
       const payment = row.original;
       const { toast } = useToast();
+      const router = useRouter();
+      const [isDeleting, setIsDeleting] = useState(false);
+      const [isChangingStatus, setIsChangingStatus] = useState(false);
 
       const { openEditDialog } = (table.options.meta as any) || {};
 
-      const handleChangeStatus = (status: PaymentStatus) => {
-        console.log(`Updating status for ${payment.id} to ${status}`);
-        toast({
-          title: 'Status Updated',
-          description: `Payment status changed to ${status}.`,
-        });
+      const handleChangeStatus = async (status: PaymentStatus) => {
+        setIsChangingStatus(true);
+        try {
+          await updatePaymentAction(payment.id, { 
+            payment_status: status,
+            paid_date: status === 'paid' ? new Date().toISOString() : undefined,
+          });
+          toast({
+            title: 'Status Updated',
+            description: `Payment status changed to ${status}.`,
+          });
+          router.refresh();
+        } catch (error) {
+            toast({
+                variant: 'destructive',
+                title: "Status Update Failed",
+                description: "Could not update the payment status. Please try again.",
+            });
+        } finally {
+            setIsChangingStatus(false);
+        }
       };
 
+      const handleDelete = async () => {
+        setIsDeleting(true);
+        try {
+            await deletePaymentAction(payment.id);
+            toast({
+                title: "Payment Deleted",
+                description: `The payment record has been removed.`,
+            });
+            router.refresh();
+        } catch (error) {
+            toast({
+                variant: 'destructive',
+                title: "Deletion Failed",
+                description: "Could not delete the payment. Please try again.",
+            });
+        } finally {
+            setIsDeleting(false);
+        }
+      }
+
       return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => openEditDialog(payment)}>
-              Edit Payment
-            </DropdownMenuItem>
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger>Change Status</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent>
-                {PAYMENT_STATUS_OPTIONS.map((status) => (
-                  <DropdownMenuItem
-                    key={status}
-                    onClick={() => handleChangeStatus(status)}
-                    disabled={status === payment.payment_status}
-                    className="capitalize"
-                  >
-                    {status}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive">
-              Delete Payment
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <AlertDialog>
+            <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Open menu</span>
+                <MoreHorizontal className="h-4 w-4" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => openEditDialog(payment)}>
+                Edit Payment
+                </DropdownMenuItem>
+                <DropdownMenuSub>
+                <DropdownMenuSubTrigger disabled={isChangingStatus}>Change Status</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                    {PAYMENT_STATUS_OPTIONS.map((status) => (
+                    <DropdownMenuItem
+                        key={status}
+                        onClick={() => handleChangeStatus(status)}
+                        disabled={status === payment.payment_status || isChangingStatus}
+                        className="capitalize"
+                    >
+                        {status}
+                    </DropdownMenuItem>
+                    ))}
+                </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSeparator />
+                <AlertDialogTrigger asChild>
+                    <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete Payment</DropdownMenuItem>
+                </AlertDialogTrigger>
+            </DropdownMenuContent>
+            </DropdownMenu>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This will permanently delete this payment record.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} disabled={isDeleting}>
+                        {isDeleting ? 'Deleting...' : 'Continue'}
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
       );
     },
   },

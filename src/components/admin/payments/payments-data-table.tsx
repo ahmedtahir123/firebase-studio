@@ -25,16 +25,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
 import { PaymentFormDialog } from './payment-form-dialog';
-import type { PaymentWithAnimalName } from '@/lib/types';
+import type { PaymentWithAnimalName, Animal } from '@/lib/types';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
+  animals: Animal[];
 }
 
 export function PaymentsDataTable<TData, TValue>({
   columns,
   data,
+  animals,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
@@ -155,7 +157,7 @@ export function PaymentsDataTable<TData, TValue>({
           Next
         </Button>
       </div>
-      <PaymentFormDialog open={isFormOpen} onOpenChange={handleOpenChange} payment={selectedPayment} />
+      <PaymentFormDialog open={isFormOpen} onOpenChange={handleOpenChange} payment={selectedPayment} animals={animals} />
     </div>
   );
 }

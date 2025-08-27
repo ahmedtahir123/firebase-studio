@@ -1,6 +1,6 @@
 import { db } from '@/lib/firebase';
 import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where } from 'firebase/firestore';
-import type { Animal, Expense } from '@/lib/types';
+import type { Animal, Expense, Payment } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
 
 
@@ -94,3 +94,45 @@ export async function getExpenses(): Promise<Expense[]> {
       const expenseRef = doc(db, 'expenses', expenseId);
       await deleteDoc(expenseRef);
   }
+
+// Payments
+export async function getPayments(): Promise<Payment[]> {
+    const paymentsCol = collection(db, 'payments');
+    const paymentSnapshot = await getDocs(paymentsCol);
+    const paymentList = paymentSnapshot.docs.map(doc => {
+      const data = doc.data();
+      const due_date = data.due_date instanceof Timestamp ? serializeFirestoreTimestamp(data.due_date) : new Date().toISOString();
+      const paid_date = data.paid_date instanceof Timestamp ? serializeFirestoreTimestamp(data.paid_date) : undefined;
+      return { id: doc.id, ...data, due_date, paid_date } as Payment;
+    });
+    return paymentList;
+}
+
+export async function addPayment(paymentData: Omit<Payment, 'id'>): Promise<string> {
+    const paymentsCol = collection(db, 'payments');
+    const docRef = await addDoc(paymentsCol, {
+        ...paymentData,
+        due_date: Timestamp.fromDate(new Date(paymentData.due_date)),
+        paid_date: paymentData.paid_date ? Timestamp.fromDate(new Date(paymentData.paid_date)) : null,
+    });
+    return docRef.id;
+}
+
+export async function updatePayment(paymentId: string, paymentData: Partial<Omit<Payment, 'id'>>): Promise<void> {
+    const paymentRef = doc(db, 'payments', paymentId);
+    const dataToUpdate: any = { ...paymentData };
+    if (paymentData.due_date) {
+        dataToUpdate.due_date = Timestamp.fromDate(new Date(paymentData.due_date));
+    }
+     if (paymentData.paid_date) {
+        dataToUpdate.paid_date = Timestamp.fromDate(new Date(paymentData.paid_date));
+    } else if (paymentData.paid_date === null) {
+        dataToUpdate.paid_date = null;
+    }
+    await setDoc(paymentRef, dataToUpdate, { merge: true });
+}
+
+export async function deletePayment(paymentId: string): Promise<void> {
+    const paymentRef = doc(db, 'payments', paymentId);
+    await deleteDoc(paymentRef);
+}

@@ -2,8 +2,19 @@
 
 import { estimateAnimalValue } from '@/ai/flows/animal-valuation';
 import type { EstimateAnimalValueInput } from '@/ai/flows/animal-valuation';
-import { addAnimal, updateAnimal as updateAnimalInDb, deleteAnimal as deleteAnimalFromDb, addExpense, getExpenses, updateExpense, deleteExpense as deleteExpenseFromDb } from '@/services/firestore';
-import type { Animal, Expense } from '@/lib/types';
+import { 
+    addAnimal, 
+    updateAnimal as updateAnimalInDb, 
+    deleteAnimal as deleteAnimalFromDb, 
+    addExpense, 
+    getExpenses, 
+    updateExpense, 
+    deleteExpense as deleteExpenseFromDb,
+    addPayment,
+    updatePayment as updatePaymentInDb,
+    deletePayment as deletePaymentFromDb
+} from '@/services/firestore';
+import type { Animal, Expense, Payment } from '@/lib/types';
 
 
 export async function getAnimalValuation(input: EstimateAnimalValueInput) {
@@ -70,5 +81,34 @@ export async function deleteExpenseAction(expenseId: string) {
     } catch (error) {
         console.error('Error deleting expense from firestore:', error);
         throw new Error('Failed to delete expense.');
+    }
+}
+
+
+export async function addPaymentAction(paymentData: Omit<Payment, 'id'>) {
+    try {
+        const docId = await addPayment(paymentData);
+        return docId;
+    } catch (error) {
+        console.error('Error adding payment to firestore:', error);
+        throw new Error('Failed to save payment.');
+    }
+}
+
+export async function updatePaymentAction(paymentId: string, paymentData: Partial<Omit<Payment, 'id'>>) {
+    try {
+        await updatePaymentInDb(paymentId, paymentData);
+    } catch (error) {
+        console.error('Error updating payment in firestore:', error);
+        throw new Error('Failed to update payment.');
+    }
+}
+
+export async function deletePaymentAction(paymentId: string) {
+    try {
+        await deletePaymentFromDb(paymentId);
+    } catch (error) {
+        console.error('Error deleting payment from firestore:', error);
+        throw new Error('Failed to delete payment.');
     }
 }

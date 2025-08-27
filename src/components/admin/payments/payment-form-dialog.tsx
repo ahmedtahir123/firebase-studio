@@ -32,13 +32,14 @@ import * as z from 'zod';
 import { PAYMENT_STATUSES, PAYMENT_TYPES } from '@/lib/constants';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Loader } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import type { PaymentWithAnimalName } from '@/lib/types';
-import { useEffect } from 'react';
-import { mockAnimals } from '@/lib/mock-data';
+import type { PaymentWithAnimalName, Animal, Payment } from '@/lib/types';
+import { useEffect, useTransition } from 'react';
+import { addPaymentAction, updatePaymentAction } from '@/app/actions';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   customer_name: z.string().min(2, "Customer name is required"),
@@ -47,6 +48,7 @@ const formSchema = z.object({
   payment_type: z.enum(PAYMENT_TYPES),
   payment_status: z.enum(PAYMENT_STATUSES),
   due_date: z.date({ required_error: "A due date is required." }),
+  paid_date: z.date().optional().nullable(),
   notes: z.string().optional(),
 });
 
@@ -56,10 +58,14 @@ interface PaymentFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   payment?: PaymentWithAnimalName;
+  animals: Animal[];
 }
 
-export function PaymentFormDialog({ open, onOpenChange, payment }: PaymentFormDialogProps) {
+export function PaymentFormDialog({ open, onOpenChange, payment, animals }: PaymentFormDialogProps) {
   const { toast } = useToast();
+  const router = useRouter();
+  const [isSubmitting, startSubmittingTransition] = useTransition();
+
 
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(formSchema),
@@ -74,6 +80,7 @@ export function PaymentFormDialog({ open, onOpenChange, payment }: PaymentFormDi
       form.reset({
         ...payment,
         due_date: new Date(payment.due_date),
+        paid_date: payment.paid_date ? new Date(payment.paid_date) : null,
       });
     } else {
       form.reset({
@@ -83,6 +90,7 @@ export function PaymentFormDialog({ open, onOpenChange, payment }: PaymentFormDi
         payment_type: 'monthly_rearing',
         payment_status: 'pending',
         due_date: new Date(),
+        paid_date: null,
         notes: ''
       });
     }
@@ -90,12 +98,40 @@ export function PaymentFormDialog({ open, onOpenChange, payment }: PaymentFormDi
 
 
   function onSubmit(values: PaymentFormValues) {
-    console.log(values);
-    toast({
-        title: `Payment ${payment ? 'Updated' : 'Saved'}!`,
-        description: `The payment has been ${payment ? 'updated' : 'added'} in the system.`
-    })
-    onOpenChange(false);
+    startSubmittingTransition(async () => {
+        try {
+            const paymentData: Omit<Payment, 'id'> = {
+                ...values,
+                due_date: values.due_date.toISOString(),
+                paid_date: values.payment_status === 'paid' 
+                    ? (values.paid_date || new Date()).toISOString()
+                    : undefined,
+                notes: values.notes || '',
+            }
+
+            if (payment) {
+                await updatePaymentAction(payment.id, paymentData);
+                toast({
+                    title: `Payment Updated!`,
+                    description: `The payment has been updated in the system.`
+                });
+            } else {
+                 await addPaymentAction(paymentData);
+                 toast({
+                    title: `Payment Saved!`,
+                    description: `The payment has been added in the system.`
+                });
+            }
+            onOpenChange(false);
+            router.refresh();
+        } catch (error) {
+            toast({
+                variant: 'destructive',
+                title: `Failed to ${payment ? 'Update' : 'Save'} Payment`,
+                description: 'An error occurred while saving the payment. Please try again.',
+            });
+        }
+    });
   }
 
   return (
@@ -129,14 +165,14 @@ export function PaymentFormDialog({ open, onOpenChange, payment }: PaymentFormDi
                     render={({ field }) => (
                     <FormItem>
                         <FormLabel>Animal</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                             <SelectTrigger>
                             <SelectValue placeholder="Select an animal" />
                             </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                            {mockAnimals.map(animal => <SelectItem key={animal.id} value={animal.id}>{animal.name}</SelectItem>)}
+                            {animals.map(animal => <SelectItem key={animal.id} value={animal.id}>{animal.name}</SelectItem>)}
                         </SelectContent>
                         </Select>
                         <FormMessage />
@@ -152,7 +188,7 @@ export function PaymentFormDialog({ open, onOpenChange, payment }: PaymentFormDi
                     render={({ field }) => (
                     <FormItem>
                         <FormLabel>Payment Type</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                             <SelectTrigger>
                             <SelectValue placeholder="Select a type" />
@@ -188,7 +224,7 @@ export function PaymentFormDialog({ open, onOpenChange, payment }: PaymentFormDi
                     render={({ field }) => (
                     <FormItem>
                         <FormLabel>Status</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                             <SelectTrigger>
                             <SelectValue placeholder="Select a status" />
@@ -258,7 +294,10 @@ export function PaymentFormDialog({ open, onOpenChange, payment }: PaymentFormDi
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Save Payment</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader className="animate-spin mr-2" />}
+                {payment ? 'Update Payment' : 'Save Payment'}
+              </Button>
             </DialogFooter>
           </form>
         </Form>
