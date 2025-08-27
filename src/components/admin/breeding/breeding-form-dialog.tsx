@@ -63,8 +63,8 @@ export function BreedingFormDialog({ open, onOpenChange, event, animals }: Breed
   const router = useRouter();
   const [isSubmitting, startSubmittingTransition] = useTransition();
 
-  const maleAnimals = animals.filter(a => a.gender === 'male');
-  const femaleAnimals = animals.filter(a => a.gender === 'female');
+  const maleAnimals = animals.filter(a => a.gender === 'male' && a.is_breeding_stock);
+  const femaleAnimals = animals.filter(a => a.gender === 'female' && a.is_breeding_stock);
 
   const form = useForm<BreedingFormValues>({
     resolver: zodResolver(formSchema),
@@ -101,7 +101,7 @@ export function BreedingFormDialog({ open, onOpenChange, event, animals }: Breed
                 event_date: values.event_date.toISOString(),
                 expected_due_date: values.expected_due_date?.toISOString(),
                 notes: values.notes || '',
-            }
+            };
             if (event) {
                 await updateBreedingEventAction(event.id, eventData);
                 toast({
