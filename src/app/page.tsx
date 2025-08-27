@@ -32,8 +32,8 @@ export default function Home() {
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline">
-                  <Link href="/my-animals">
-                    Customer Portal <ArrowRight className="ml-2" />
+                  <Link href="/login">
+                    Customer Login <ArrowRight className="ml-2" />
                   </Link>
                 </Button>
               </div>

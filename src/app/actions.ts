@@ -14,9 +14,15 @@ import {
     deletePayment as deletePaymentFromDb,
     addBreedingEvent as addBreedingEventToDb,
     updateBreedingEvent as updateBreedingEventInDb,
-    deleteBreedingEvent as deleteBreedingEventFromDb
+    deleteBreedingEvent as deleteBreedingEventFromDb,
+    addCustomer,
+    updateCustomer as updateCustomerInDb,
+    deleteCustomer as deleteCustomerFromDb,
+    getCustomerByEmail,
 } from '@/services/firestore';
-import type { Animal, Expense, Payment, BreedingEvent } from '@/lib/types';
+import type { Animal, Expense, Payment, BreedingEvent, Customer } from '@/lib/types';
+import type { z } from 'zod';
+import type { loginSchema } from './login/page';
 
 
 export async function getAnimalValuation(input: EstimateAnimalValueInput) {
@@ -140,5 +146,54 @@ export async function deleteBreedingEventAction(eventId: string) {
     } catch (error) {
         console.error('Error deleting breeding event from firestore:', error);
         throw new Error('Failed to delete breeding event.');
+    }
+}
+
+
+export async function addCustomerAction(customerData: Omit<Customer, 'id' | 'role' | 'created_date'>) {
+    try {
+        const docId = await addCustomer(customerData);
+        return docId;
+    } catch (error) {
+        console.error('Error adding customer to firestore:', error);
+        throw new Error('Failed to save customer.');
+    }
+}
+
+export async function updateCustomerAction(customerId: string, customerData: Partial<Omit<Customer, 'id'>>) {
+    try {
+        await updateCustomerInDb(customerId, customerData);
+    } catch (error) {
+        console.error('Error updating customer in firestore:', error);
+        throw new Error('Failed to update customer.');
+    }
+}
+
+export async function deleteCustomerAction(customerId: string) {
+    try {
+        await deleteCustomerFromDb(customerId);
+    } catch (error) {
+        console.error('Error deleting customer from firestore:', error);
+        throw new Error('Failed to delete customer.');
+    }
+}
+
+// NOTE: This is a simplified login for demonstration. 
+// In a production app, use Firebase Authentication for secure password handling.
+export async function loginAction(credentials: {email: string; password: string}): Promise<{success: boolean; message: string; customer?: Customer}> {
+    try {
+        const customer = await getCustomerByEmail(credentials.email);
+        if (!customer) {
+            return { success: false, message: 'No customer found with this email.' };
+        }
+        if (customer.password !== credentials.password) {
+            return { success: false, message: 'Incorrect password.' };
+        }
+
+        return { success: true, message: 'Login successful.', customer: customer };
+
+    } catch (error) {
+        console.error('Error during login:', error);
+        throw new Error('An error occurred during the login process.');
     }
 }

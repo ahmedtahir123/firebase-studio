@@ -1,8 +1,8 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where } from 'firebase/firestore';
-import type { Animal, Expense, Payment, BreedingEvent, WeightRecord } from '@/lib/types';
+import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where, limit } from 'firebase/firestore';
+import type { Animal, Expense, Payment, BreedingEvent, WeightRecord, Customer } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
 
 
@@ -205,4 +205,49 @@ export async function updateBreedingEvent(eventId: string, eventData: Partial<Om
 export async function deleteBreedingEvent(eventId: string): Promise<void> {
     const eventRef = doc(db, 'breeding_events', eventId);
     await deleteDoc(eventRef);
+}
+
+
+// Customers
+export async function getCustomers(): Promise<Customer[]> {
+    const customersCol = collection(db, 'customers');
+    const customerSnapshot = await getDocs(customersCol);
+    const customerList = customerSnapshot.docs.map(doc => {
+      const data = doc.data();
+      const created_date = data.created_date instanceof Timestamp ? serializeFirestoreTimestamp(data.created_date) : new Date().toISOString();
+      return { id: doc.id, ...data, created_date } as Customer;
+    });
+    return customerList;
+}
+
+export async function getCustomerByEmail(email: string): Promise<Customer | null> {
+    const customersCol = collection(db, 'customers');
+    const q = query(customersCol, where('email', '==', email), limit(1));
+    const snapshot = await getDocs(q);
+    if (snapshot.empty) {
+      return null;
+    }
+    const docData = snapshot.docs[0].data();
+    const created_date = docData.created_date instanceof Timestamp ? serializeFirestoreTimestamp(docData.created_date) : new Date().toISOString();
+    return { id: snapshot.docs[0].id, ...docData, created_date } as Customer;
+}
+  
+export async function addCustomer(customerData: Omit<Customer, 'id' | 'role' | 'created_date'>): Promise<string> {
+    const customersCol = collection(db, 'customers');
+    const docRef = await addDoc(customersCol, {
+        ...customerData,
+        role: 'customer',
+        created_date: serverTimestamp(),
+    });
+    return docRef.id;
+}
+
+export async function updateCustomer(customerId: string, customerData: Partial<Omit<Customer, 'id'>>): Promise<void> {
+    const customerRef = doc(db, 'customers', customerId);
+    await setDoc(customerRef, customerData, { merge: true });
+}
+
+export async function deleteCustomer(customerId: string): Promise<void> {
+    const customerRef = doc(db, 'customers', customerId);
+    await deleteDoc(customerRef);
 }

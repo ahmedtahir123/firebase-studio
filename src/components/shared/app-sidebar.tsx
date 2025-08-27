@@ -63,6 +63,16 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </Link>
               </SidebarMenuItem>
+               <SidebarMenuItem>
+                <Link href="/customers">
+                  <SidebarMenuButton
+                    isActive={isActive('/customers')}
+                    icon={<Users />}
+                  >
+                    Customers
+                  </SidebarMenuButton>
+                </Link>
+              </SidebarMenuItem>
               <SidebarMenuItem>
                 <Link href="/breeding">
                   <SidebarMenuButton
