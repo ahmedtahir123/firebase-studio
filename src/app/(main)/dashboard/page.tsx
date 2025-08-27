@@ -1,4 +1,7 @@
-import { mockAnimals, mockPayments } from '@/lib/mock-data';
+import {
+  getAnimals,
+  getPayments,
+} from '@/services/firestore';
 import {
   Card,
   CardContent,
@@ -6,16 +9,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import {
   Activity,
-  PlusCircle,
   List,
   CreditCard,
-  ArrowUpRight,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import Link from 'next/link';
 import Image from 'next/image';
 import {
   Table,
@@ -26,14 +25,27 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/page-header';
+import type { PaymentWithAnimalName } from '@/lib/types';
 
-export default function DashboardPage() {
-  const totalAnimals = mockAnimals.length;
-  const animalsForSale = mockAnimals.filter((a) => a.for_sale).length;
-  const totalValue = mockAnimals.reduce((sum, a) => sum + a.estimated_value, 0);
-  const pendingPayments = mockPayments.filter(
-    (p) => p.payment_status === 'pending' || p.payment_status === 'overdue'
-  );
+
+export default async function DashboardPage() {
+  const [animals, payments] = await Promise.all([getAnimals(), getPayments()]);
+
+  const totalAnimals = animals.length;
+  const animalsForSale = animals.filter((a) => a.for_sale).length;
+  const totalValue = animals.reduce((sum, a) => sum + a.estimated_value, 0);
+
+  const animalMap = new Map(animals.map((a) => [a.id, a.name]));
+
+  const pendingPayments: PaymentWithAnimalName[] = payments
+    .filter((p) => p.payment_status === 'pending' || p.payment_status === 'overdue')
+    .map((p) => ({
+      ...p,
+      animal_name: animalMap.get(p.animal_id) || 'N/A',
+    }));
+    
+  const recentAnimals = [...animals].sort((a,b) => new Date(b.created_date).getTime() - new Date(a.created_date).getTime());
+
 
   return (
     <div className="flex flex-col gap-6">
@@ -121,7 +133,7 @@ export default function DashboardPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockAnimals.slice(0, 4).map((animal) => (
+                {recentAnimals.slice(0, 4).map((animal) => (
                   <TableRow key={animal.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
@@ -173,10 +185,7 @@ export default function DashboardPage() {
                     <div>
                       <p className="font-medium">{payment.customer_name}</p>
                       <p className="text-sm text-muted-foreground">
-                        {
-                          mockAnimals.find((a) => a.id === payment.animal_id)
-                            ?.name
-                        }
+                        {payment.animal_name}
                       </p>
                     </div>
                     <div className="text-right">
