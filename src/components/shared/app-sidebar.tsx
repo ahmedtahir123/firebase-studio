@@ -47,7 +47,7 @@ export function AppSidebar() {
           {userRole === 'admin' ? (
             <>
               <SidebarMenuItem>
-                <Link href="/dashboard" legacyBehavior passHref>
+                <Link href="/dashboard">
                   <SidebarMenuButton
                     isActive={isActive('/dashboard')}
                     icon={<LayoutDashboard />}
@@ -57,7 +57,7 @@ export function AppSidebar() {
                 </Link>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <Link href="/animals" legacyBehavior passHref>
+                <Link href="/animals">
                   <SidebarMenuButton
                     isActive={isActive('/animals')}
                     icon={<Box />}
@@ -70,7 +70,7 @@ export function AppSidebar() {
                 <SidebarMenuButton icon={<Heart />}>Breeding</SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <Link href="/marketplace" legacyBehavior passHref>
+                <Link href="/marketplace">
                   <SidebarMenuButton
                     isActive={isActive('/marketplace')}
                     icon={<ShoppingCart />}
@@ -94,7 +94,7 @@ export function AppSidebar() {
           ) : (
             <>
               <SidebarMenuItem>
-                <Link href="/my-animals" legacyBehavior passHref>
+                <Link href="/my-animals">
                   <SidebarMenuButton
                     isActive={isActive('/my-animals')}
                     icon={<Box />}
@@ -104,7 +104,7 @@ export function AppSidebar() {
                 </Link>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <Link href="/marketplace" legacyBehavior passHref>
+                <Link href="/marketplace">
                   <SidebarMenuButton
                     isActive={isActive('/marketplace')}
                     icon={<ShoppingCart />}
@@ -124,7 +124,7 @@ export function AppSidebar() {
             <SidebarMenuButton icon={<Settings />}>Settings</SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <Link href="/" legacyBehavior passHref>
+            <Link href="/">
               <SidebarMenuButton icon={<LogOut />}>Logout</SidebarMenuButton>
             </Link>
           </SidebarMenuItem>
