@@ -39,7 +39,7 @@ import {
   MOCK_ADMIN_USER
 } from '@/lib/constants';
 import { Switch } from '@/components/ui/switch';
-import { getAnimalValuation, addAnimal as addAnimalAction } from '@/app/actions';
+import { getAnimalValuation, addAnimalAction } from '@/app/actions';
 import { useState, useTransition } from 'react';
 import { Loader, WandSparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
