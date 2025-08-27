@@ -1,6 +1,6 @@
 import { db } from '@/lib/firebase';
 import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where } from 'firebase/firestore';
-import type { Animal, Expense, Payment } from '@/lib/types';
+import type { Animal, Expense, Payment, BreedingEvent } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
 
 
@@ -135,4 +135,46 @@ export async function updatePayment(paymentId: string, paymentData: Partial<Omit
 export async function deletePayment(paymentId: string): Promise<void> {
     const paymentRef = doc(db, 'payments', paymentId);
     await deleteDoc(paymentRef);
+}
+
+// Breeding Events
+export async function getBreedingEvents(): Promise<BreedingEvent[]> {
+    const eventsCol = collection(db, 'breeding_events');
+    const eventSnapshot = await getDocs(eventsCol);
+    const eventList = eventSnapshot.docs.map(doc => {
+      const data = doc.data();
+      const event_date = data.event_date instanceof Timestamp ? serializeFirestoreTimestamp(data.event_date) : new Date().toISOString();
+      const expected_due_date = data.expected_due_date instanceof Timestamp ? serializeFirestoreTimestamp(data.expected_due_date) : undefined;
+      return { id: doc.id, ...data, event_date, expected_due_date } as BreedingEvent;
+    });
+    return eventList;
+}
+
+export async function addBreedingEvent(eventData: Omit<BreedingEvent, 'id'>): Promise<string> {
+    const eventsCol = collection(db, 'breeding_events');
+    const docRef = await addDoc(eventsCol, {
+        ...eventData,
+        event_date: Timestamp.fromDate(new Date(eventData.event_date)),
+        expected_due_date: eventData.expected_due_date ? Timestamp.fromDate(new Date(eventData.expected_due_date)) : null,
+    });
+    return docRef.id;
+}
+
+export async function updateBreedingEvent(eventId: string, eventData: Partial<Omit<BreedingEvent, 'id'>>): Promise<void> {
+    const eventRef = doc(db, 'breeding_events', eventId);
+    const dataToUpdate: any = { ...eventData };
+    if (eventData.event_date) {
+        dataToUpdate.event_date = Timestamp.fromDate(new Date(eventData.event_date));
+    }
+    if (eventData.expected_due_date) {
+        dataToUpdate.expected_due_date = Timestamp.fromDate(new Date(eventData.expected_due_date));
+    } else if (eventData.expected_due_date === null) {
+        dataToUpdate.expected_due_date = null;
+    }
+    await setDoc(eventRef, dataToUpdate, { merge: true });
+}
+
+export async function deleteBreedingEvent(eventId: string): Promise<void> {
+    const eventRef = doc(db, 'breeding_events', eventId);
+    await deleteDoc(eventRef);
 }

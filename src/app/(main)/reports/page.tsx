@@ -1,6 +1,6 @@
 import { PageHeader } from '@/components/shared/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { mockAnimals, mockExpenses, mockPayments } from '@/lib/mock-data';
+import { getAnimals, getExpenses, getPayments } from '@/services/firestore';
 import { Activity, DollarSign, TrendingUp, Users } from 'lucide-react';
 import { AnimalTypeDistributionChart } from '@/components/charts/animal-type-distribution-chart';
 import { FinancialSummaryChart } from '@/components/charts/financial-summary-chart';
@@ -9,17 +9,23 @@ import { ANIMAL_TYPES } from '@/lib/constants';
 import type { Animal, AnimalType } from '@/lib/types';
 import { subMonths, format, parseISO, startOfMonth } from 'date-fns';
 
-export default function ReportsPage() {
-  const totalAnimals = mockAnimals.length;
-  const totalValue = mockAnimals.reduce((sum, a) => sum + a.estimated_value, 0);
-  const totalExpenses = mockExpenses.reduce((sum, e) => sum + e.amount, 0);
-  const totalRevenue = mockPayments.filter(p => p.payment_status === 'paid').reduce((sum, p) => sum + p.amount, 0);
+export default async function ReportsPage() {
+  const [animals, expenses, payments] = await Promise.all([
+    getAnimals(),
+    getExpenses(),
+    getPayments(),
+  ]);
+
+  const totalAnimals = animals.length;
+  const totalValue = animals.reduce((sum, a) => sum + a.estimated_value, 0);
+  const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const totalRevenue = payments.filter(p => p.payment_status === 'paid').reduce((sum, p) => sum + p.amount, 0);
   const netIncome = totalRevenue - totalExpenses;
 
   // Data for AnimalTypeDistributionChart
   const animalTypeData = ANIMAL_TYPES.map(type => ({
     type,
-    count: mockAnimals.filter(animal => animal.type === type).length,
+    count: animals.filter(animal => animal.type === type).length,
   })).filter(item => item.count > 0);
 
   // Data for FinancialSummaryChart
@@ -28,23 +34,23 @@ export default function ReportsPage() {
     .reverse();
 
   const financialData = financialMonths.map(month => {
-    const revenue = mockPayments
+    const revenue = payments
       .filter(p => p.paid_date && format(parseISO(p.paid_date), 'yyyy-MM') === month)
       .reduce((sum, p) => sum + p.amount, 0);
-    const expenses = mockExpenses
+    const expensesData = expenses
       .filter(e => format(parseISO(e.expense_date), 'yyyy-MM') === month)
       .reduce((sum, e) => sum + e.amount, 0);
     return {
       month: format(parseISO(`${month}-01`), 'MMM yy'),
       revenue,
-      expenses,
+      expenses: expensesData,
     };
   });
   
   // Data for LivestockValueChart
   const livestockValueData = ANIMAL_TYPES.map(type => ({
     type,
-    value: mockAnimals
+    value: animals
       .filter(animal => animal.type === type)
       .reduce((sum, animal) => sum + animal.estimated_value, 0),
   })).filter(item => item.value > 0);

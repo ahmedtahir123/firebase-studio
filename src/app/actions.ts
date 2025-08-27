@@ -7,14 +7,16 @@ import {
     updateAnimal as updateAnimalInDb, 
     deleteAnimal as deleteAnimalFromDb, 
     addExpense, 
-    getExpenses, 
-    updateExpense, 
+    updateExpense as updateExpenseInDb, 
     deleteExpense as deleteExpenseFromDb,
     addPayment,
     updatePayment as updatePaymentInDb,
-    deletePayment as deletePaymentFromDb
+    deletePayment as deletePaymentFromDb,
+    addBreedingEvent as addBreedingEventToDb,
+    updateBreedingEvent as updateBreedingEventInDb,
+    deleteBreedingEvent as deleteBreedingEventFromDb
 } from '@/services/firestore';
-import type { Animal, Expense, Payment } from '@/lib/types';
+import type { Animal, Expense, Payment, BreedingEvent } from '@/lib/types';
 
 
 export async function getAnimalValuation(input: EstimateAnimalValueInput) {
@@ -68,7 +70,7 @@ export async function addExpenseAction(expenseData: Omit<Expense, 'id'>) {
 
 export async function updateExpenseAction(expenseId: string, expenseData: Partial<Omit<Expense, 'id'>>) {
     try {
-        await updateExpense(expenseId, expenseData);
+        await updateExpenseInDb(expenseId, expenseData);
     } catch (error) {
         console.error('Error updating expense in firestore:', error);
         throw new Error('Failed to update expense.');
@@ -110,5 +112,33 @@ export async function deletePaymentAction(paymentId: string) {
     } catch (error) {
         console.error('Error deleting payment from firestore:', error);
         throw new Error('Failed to delete payment.');
+    }
+}
+
+export async function addBreedingEventAction(eventData: Omit<BreedingEvent, 'id'>) {
+    try {
+        const docId = await addBreedingEventToDb(eventData);
+        return docId;
+    } catch (error) {
+        console.error('Error adding breeding event to firestore:', error);
+        throw new Error('Failed to save breeding event.');
+    }
+}
+
+export async function updateBreedingEventAction(eventId: string, eventData: Partial<Omit<BreedingEvent, 'id'>>) {
+    try {
+        await updateBreedingEventInDb(eventId, eventData);
+    } catch (error) {
+        console.error('Error updating breeding event in firestore:', error);
+        throw new Error('Failed to update breeding event.');
+    }
+}
+
+export async function deleteBreedingEventAction(eventId: string) {
+    try {
+        await deleteBreedingEventFromDb(eventId);
+    } catch (error) {
+        console.error('Error deleting breeding event from firestore:', error);
+        throw new Error('Failed to delete breeding event.');
     }
 }

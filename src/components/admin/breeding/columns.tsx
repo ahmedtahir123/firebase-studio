@@ -12,7 +12,29 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+  } from '@/components/ui/alert-dialog';
 import { MoreHorizontal } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { deleteBreedingEventAction } from '@/app/actions';
+
+// This type is used to add the openEditDialog function to the table meta
+declare module '@tanstack/react-table' {
+    interface TableMeta<TData> {
+      openEditDialog: (data: TData) => void
+    }
+}
 
 export const columns: ColumnDef<BreedingEventWithAnimalNames>[] = [
   {
@@ -52,11 +74,35 @@ export const columns: ColumnDef<BreedingEventWithAnimalNames>[] = [
   },
   {
     id: 'actions',
-    cell: ({ row, table }) => {
+    cell: function Cell({ row, table }) {
       const event = row.original;
+      const { toast } = useToast();
+      const router = useRouter();
+      const [isDeleting, setIsDeleting] = useState(false);
       const { openEditDialog } = (table.options.meta as any) || {};
 
+      const handleDelete = async () => {
+        setIsDeleting(true);
+        try {
+            await deleteBreedingEventAction(event.id);
+            toast({
+                title: "Breeding Event Deleted",
+                description: `The event has been removed from the system.`,
+            });
+            router.refresh();
+        } catch (error) {
+            toast({
+                variant: 'destructive',
+                title: "Deletion Failed",
+                description: "Could not delete the event. Please try again.",
+            });
+        } finally {
+            setIsDeleting(false);
+        }
+      }
+
       return (
+        <AlertDialog>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-8 w-8 p-0">
@@ -69,11 +115,26 @@ export const columns: ColumnDef<BreedingEventWithAnimalNames>[] = [
             <DropdownMenuItem onClick={() => openEditDialog(event)}>
               Edit Event
             </DropdownMenuItem>
-            <DropdownMenuItem className="text-destructive">
-              Delete Event
-            </DropdownMenuItem>
+            <AlertDialogTrigger asChild>
+                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete Event</DropdownMenuItem>
+            </AlertDialogTrigger>
           </DropdownMenuContent>
         </DropdownMenu>
+        <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete this breeding event record.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} disabled={isDeleting}>
+                        {isDeleting ? 'Deleting...' : 'Continue'}
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
       );
     },
   },

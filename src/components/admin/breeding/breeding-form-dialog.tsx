@@ -31,13 +31,14 @@ import * as z from 'zod';
 import { BREEDING_EVENT_TYPES } from '@/lib/constants';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Loader } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import type { BreedingEventWithAnimalNames } from '@/lib/types';
-import { useEffect } from 'react';
-import { mockAnimals } from '@/lib/mock-data';
+import type { BreedingEventWithAnimalNames, Animal, BreedingEvent } from '@/lib/types';
+import { useEffect, useTransition } from 'react';
+import { addBreedingEventAction, updateBreedingEventAction } from '@/app/actions';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   male_animal_id: z.string().min(1, 'Please select a sire.'),
@@ -54,13 +55,16 @@ interface BreedingFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   event?: BreedingEventWithAnimalNames;
+  animals: Animal[];
 }
 
-export function BreedingFormDialog({ open, onOpenChange, event }: BreedingFormDialogProps) {
+export function BreedingFormDialog({ open, onOpenChange, event, animals }: BreedingFormDialogProps) {
   const { toast } = useToast();
+  const router = useRouter();
+  const [isSubmitting, startSubmittingTransition] = useTransition();
 
-  const maleAnimals = mockAnimals.filter(a => a.gender === 'male' && a.is_breeding_stock);
-  const femaleAnimals = mockAnimals.filter(a => a.gender === 'female' && a.is_breeding_stock);
+  const maleAnimals = animals.filter(a => a.gender === 'male');
+  const femaleAnimals = animals.filter(a => a.gender === 'female');
 
   const form = useForm<BreedingFormValues>({
     resolver: zodResolver(formSchema),
@@ -90,12 +94,37 @@ export function BreedingFormDialog({ open, onOpenChange, event }: BreedingFormDi
 
 
   function onSubmit(values: BreedingFormValues) {
-    console.log(values);
-    toast({
-        title: `Breeding Event ${event ? 'Updated' : 'Saved'}!`,
-        description: `The event has been ${event ? 'updated' : 'added'} to the system.`
-    })
-    onOpenChange(false);
+    startSubmittingTransition(async () => {
+        try {
+            const eventData: Omit<BreedingEvent, 'id'> = {
+                ...values,
+                event_date: values.event_date.toISOString(),
+                expected_due_date: values.expected_due_date?.toISOString(),
+                notes: values.notes || '',
+            }
+            if (event) {
+                await updateBreedingEventAction(event.id, eventData);
+                toast({
+                    title: `Breeding Event Updated!`,
+                    description: `The event has been updated in the system.`
+                });
+            } else {
+                await addBreedingEventAction(eventData);
+                toast({
+                    title: `Breeding Event Saved!`,
+                    description: `The event has been added to the system.`
+                });
+            }
+            onOpenChange(false);
+            router.refresh();
+        } catch (error) {
+            toast({
+                variant: 'destructive',
+                title: `Failed to ${event ? 'Update' : 'Save'} Event`,
+                description: 'An error occurred while saving the breeding event. Please try again.',
+            });
+        }
+    });
   }
 
   return (
@@ -116,7 +145,7 @@ export function BreedingFormDialog({ open, onOpenChange, event }: BreedingFormDi
                     render={({ field }) => (
                     <FormItem>
                         <FormLabel>Sire (Male)</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                             <SelectTrigger>
                             <SelectValue placeholder="Select sire" />
@@ -136,7 +165,7 @@ export function BreedingFormDialog({ open, onOpenChange, event }: BreedingFormDi
                     render={({ field }) => (
                     <FormItem>
                         <FormLabel>Dam (Female)</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                             <SelectTrigger>
                             <SelectValue placeholder="Select dam" />
@@ -159,11 +188,11 @@ export function BreedingFormDialog({ open, onOpenChange, event }: BreedingFormDi
                     render={({ field }) => (
                     <FormItem>
                         <FormLabel>Event Type</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                             <SelectTrigger>
                             <SelectValue placeholder="Select event type" />
-                            </SelectTrigger>
+                            </Trigger>
                         </FormControl>
                         <SelectContent>
                             {BREEDING_EVENT_TYPES.map(type => <SelectItem key={type} value={type} className="capitalize">{type.replace('_', ' ')}</SelectItem>)}
@@ -269,7 +298,10 @@ export function BreedingFormDialog({ open, onOpenChange, event }: BreedingFormDi
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Save Event</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader className="animate-spin mr-2" />}
+                {event ? 'Update Event' : 'Save Event'}
+                </Button>
             </DialogFooter>
           </form>
         </Form>

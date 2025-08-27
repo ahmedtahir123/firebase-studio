@@ -22,16 +22,18 @@ import {
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { BreedingFormDialog } from './breeding-form-dialog';
-import type { BreedingEventWithAnimalNames } from '@/lib/types';
+import type { BreedingEventWithAnimalNames, Animal } from '@/lib/types';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
+  animals: Animal[];
 }
 
 export function BreedingDataTable<TData, TValue>({
   columns,
   data,
+  animals,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [isFormOpen, setIsFormOpen] = React.useState(false);
@@ -139,7 +141,12 @@ export function BreedingDataTable<TData, TValue>({
           Next
         </Button>
       </div>
-      <BreedingFormDialog open={isFormOpen} onOpenChange={handleOpenChange} event={selectedEvent} />
+      <BreedingFormDialog 
+        open={isFormOpen} 
+        onOpenChange={handleOpenChange} 
+        event={selectedEvent} 
+        animals={animals}
+      />
     </div>
   );
 }
