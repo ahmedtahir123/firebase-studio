@@ -192,7 +192,7 @@ export function BreedingFormDialog({ open, onOpenChange, event, animals }: Breed
                         <FormControl>
                             <SelectTrigger>
                             <SelectValue placeholder="Select event type" />
-                            </Trigger>
+                            </SelectTrigger>
                         </FormControl>
                         <SelectContent>
                             {BREEDING_EVENT_TYPES.map(type => <SelectItem key={type} value={type} className="capitalize">{type.replace('_', ' ')}</SelectItem>)}
