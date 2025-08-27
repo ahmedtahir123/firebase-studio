@@ -37,6 +37,8 @@ import { CalendarIcon } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import type { Expense } from '@/lib/types';
+import { useEffect } from 'react';
 
 const formSchema = z.object({
   expense_date: z.date({
@@ -52,9 +54,10 @@ type ExpenseFormValues = z.infer<typeof formSchema>;
 interface ExpenseFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  expense?: Expense;
 }
 
-export function ExpenseFormDialog({ open, onOpenChange }: ExpenseFormDialogProps) {
+export function ExpenseFormDialog({ open, onOpenChange, expense }: ExpenseFormDialogProps) {
   const { toast } = useToast();
 
   const form = useForm<ExpenseFormValues>({
@@ -65,23 +68,39 @@ export function ExpenseFormDialog({ open, onOpenChange }: ExpenseFormDialogProps
     },
   });
 
+  useEffect(() => {
+    if (expense) {
+      form.reset({
+        ...expense,
+        expense_date: new Date(expense.expense_date),
+      });
+    } else {
+      form.reset({
+          description: '',
+          amount: undefined,
+          category: 'feed',
+          expense_date: new Date(),
+      });
+    }
+  }, [expense, form, open]);
+
+
   function onSubmit(values: ExpenseFormValues) {
     console.log(values);
     toast({
-        title: "Expense Saved!",
-        description: `The expense has been added to the system.`
+        title: `Expense ${expense ? 'Updated' : 'Saved'}!`,
+        description: `The expense has been ${expense ? 'updated' : 'added'} in the system.`
     })
     onOpenChange(false);
-    form.reset();
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>Add New Expense</DialogTitle>
+          <DialogTitle>{expense ? 'Edit Expense' : 'Add New Expense'}</DialogTitle>
           <DialogDescription>
-            Enter the details of the new expense to log it.
+            {expense ? 'Update the details of the expense.' : 'Enter the details of the new expense to log it.'}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>

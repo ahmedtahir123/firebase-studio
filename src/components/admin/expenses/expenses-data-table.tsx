@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { ExpenseFormDialog } from './expense-form-dialog';
+import type { Expense } from '@/lib/types';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -40,6 +41,7 @@ export function ExpensesDataTable<TData, TValue>({
     []
   );
   const [isFormOpen, setIsFormOpen] = React.useState(false);
+  const [selectedExpense, setSelectedExpense] = React.useState<Expense | undefined>(undefined);
 
   const table = useReactTable({
     data,
@@ -54,7 +56,20 @@ export function ExpensesDataTable<TData, TValue>({
       sorting,
       columnFilters,
     },
+    meta: {
+        openEditDialog: (expense: Expense) => {
+            setSelectedExpense(expense);
+            setIsFormOpen(true);
+        }
+    }
   });
+
+  const handleOpenChange = (open: boolean) => {
+    setIsFormOpen(open);
+    if (!open) {
+        setSelectedExpense(undefined);
+    }
+  }
 
   return (
     <div>
@@ -142,7 +157,7 @@ export function ExpensesDataTable<TData, TValue>({
           Next
         </Button>
       </div>
-      <ExpenseFormDialog open={isFormOpen} onOpenChange={setIsFormOpen} />
+      <ExpenseFormDialog open={isFormOpen} onOpenChange={handleOpenChange} expense={selectedExpense} />
     </div>
   );
 }

@@ -23,6 +23,9 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PlusCircle } from 'lucide-react';
+import { PaymentFormDialog } from './payment-form-dialog';
+import type { PaymentWithAnimalName } from '@/lib/types';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -35,6 +38,8 @@ export function PaymentsDataTable<TData, TValue>({
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+  const [isFormOpen, setIsFormOpen] = React.useState(false);
+  const [selectedPayment, setSelectedPayment] = React.useState<PaymentWithAnimalName | undefined>(undefined);
 
   const table = useReactTable({
     data,
@@ -49,7 +54,20 @@ export function PaymentsDataTable<TData, TValue>({
       sorting,
       columnFilters,
     },
+    meta: {
+        openEditDialog: (payment) => {
+            setSelectedPayment(payment as PaymentWithAnimalName);
+            setIsFormOpen(true);
+        }
+    }
   });
+
+  const handleOpenChange = (open: boolean) => {
+    setIsFormOpen(open);
+    if (!open) {
+        setSelectedPayment(undefined);
+    }
+  }
 
   return (
     <div>
@@ -64,6 +82,10 @@ export function PaymentsDataTable<TData, TValue>({
           }
           className="max-w-sm"
         />
+        <Button onClick={() => setIsFormOpen(true)}>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          Add Payment
+        </Button>
       </div>
       <div className="rounded-md border">
         <Table>
@@ -133,6 +155,7 @@ export function PaymentsDataTable<TData, TValue>({
           Next
         </Button>
       </div>
+      <PaymentFormDialog open={isFormOpen} onOpenChange={handleOpenChange} payment={selectedPayment} />
     </div>
   );
 }
