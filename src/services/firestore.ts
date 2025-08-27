@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -154,7 +155,7 @@ export async function updatePayment(paymentId: string, paymentData: Partial<Omit
     }
      if (paymentData.paid_date) {
         dataToUpdate.paid_date = Timestamp.fromDate(new Date(paymentData.paid_date));
-    } else if (paymentData.paid_date === null) {
+    } else if (paymentData.paid_date === undefined) {
         dataToUpdate.paid_date = null;
     }
     await setDoc(paymentRef, dataToUpdate, { merge: true });
@@ -196,7 +197,7 @@ export async function updateBreedingEvent(eventId: string, eventData: Partial<Om
     }
     if (eventData.expected_due_date) {
         dataToUpdate.expected_due_date = Timestamp.fromDate(new Date(eventData.expected_due_date));
-    } else if (eventData.expected_due_date === null) {
+    } else if (eventData.expected_due_date === undefined) {
         dataToUpdate.expected_due_date = null;
     }
     await setDoc(eventRef, dataToUpdate, { merge: true });

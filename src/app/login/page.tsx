@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useTransition } from 'react';
@@ -20,14 +21,14 @@ const formSchema = z.object({
   password: z.string().min(1, 'Password is required.'),
 });
 
-type LoginFormValues = z.infer<typeof formSchema>;
+export type loginSchema = z.infer<typeof formSchema>;
 
 export default function LoginPage() {
   const [isSubmitting, startSubmittingTransition] = useTransition();
   const router = useRouter();
   const { toast } = useToast();
 
-  const form = useForm<LoginFormValues>({
+  const form = useForm<loginSchema>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       email: '',
@@ -35,18 +36,22 @@ export default function LoginPage() {
     },
   });
 
-  async function onSubmit(values: LoginFormValues) {
+  async function onSubmit(values: loginSchema) {
     startSubmittingTransition(async () => {
       try {
         const result = await loginAction(values);
-        if (result.success) {
+        if (result.success && result.customer) {
           toast({
             title: 'Login Successful!',
             description: `Welcome back, ${result.customer?.full_name}!`,
           });
           // In a real app, you'd store the session/token.
-          // For now, we just redirect. We'll pass customer name for display.
-          router.push(`/my-animals`);
+          // For this demo, we pass the role and name via query params.
+          if (result.customer.role === 'customer') {
+            router.push(`/my-animals?role=customer`);
+          } else {
+             router.push(`/dashboard`);
+          }
         } else {
           toast({
             variant: 'destructive',

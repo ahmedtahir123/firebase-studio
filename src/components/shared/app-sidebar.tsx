@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -23,12 +24,12 @@ import {
   AreaChart,
 } from 'lucide-react';
 import Link from 'next/link';
-import { MOCK_ADMIN_USER } from '@/lib/constants'; // Using mock for role-based logic
+import type { UserRole } from '@/lib/types';
 
-export function AppSidebar() {
+export function AppSidebar({ role }: { role: UserRole }) {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
-  const userRole = MOCK_ADMIN_USER.role; // In a real app, get this from an auth hook
+  const userRole = role; 
 
   return (
     <>
@@ -127,7 +128,7 @@ export function AppSidebar() {
           ) : (
             <>
               <SidebarMenuItem>
-                <Link href="/my-animals">
+                <Link href="/my-animals?role=customer">
                   <SidebarMenuButton
                     isActive={isActive('/my-animals')}
                     icon={<Box />}
@@ -137,7 +138,7 @@ export function AppSidebar() {
                 </Link>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <Link href="/marketplace">
+                <Link href="/marketplace?role=customer">
                   <SidebarMenuButton
                     isActive={isActive('/marketplace')}
                     icon={<ShoppingCart />}

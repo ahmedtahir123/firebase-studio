@@ -1,3 +1,4 @@
+
 export type AnimalType = 'goat' | 'cow' | 'camel' | 'sheep';
 export type OwnershipType = 'farmer_owned' | 'customer_owned';
 export type HealthStatus = 'excellent' | 'good' | 'fair' | 'needs_attention';
@@ -93,6 +94,16 @@ export interface Expense {
 }
 
 export type UserRole = 'admin' | 'customer';
+
+export interface Customer {
+  id: string;
+  full_name: string;
+  email: string;
+  phone_number: string;
+  password?: string;
+  role: UserRole;
+  created_date: string;
+}
 
 export interface User {
   id: string;
