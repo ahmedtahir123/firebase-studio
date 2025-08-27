@@ -36,13 +36,15 @@ import {
   GENDERS,
   HEALTH_STATUSES,
   OWNERSHIP_TYPES,
+  MOCK_ADMIN_USER
 } from '@/lib/constants';
 import { Switch } from '@/components/ui/switch';
-import { getAnimalValuation } from '@/app/actions';
+import { getAnimalValuation, addAnimal as addAnimalAction } from '@/app/actions';
 import { useState, useTransition } from 'react';
 import { Loader, WandSparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name is too short'),
@@ -71,9 +73,11 @@ interface AnimalFormDialogProps {
 }
 
 export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) {
-  const [isPending, startTransition] = useTransition();
+  const [isAiValuating, startAiValuationTransition] = useTransition();
+  const [isSubmitting, startSubmittingTransition] = useTransition();
   const [aiReasoning, setAiReasoning] = useState('');
   const { toast } = useToast();
+  const router = useRouter();
 
   const form = useForm<AnimalFormValues>({
     resolver: zodResolver(formSchema),
@@ -93,12 +97,32 @@ export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) 
   });
 
   function onSubmit(values: AnimalFormValues) {
-    console.log(values);
-    toast({
-        title: "Animal Saved!",
-        description: `${values.name} has been added to the system.`
+    startSubmittingTransition(async () => {
+        try {
+            // In a real app, photos would be uploaded and URLs would be stored.
+            // For now, we'll use placeholders.
+            const animalData = {
+                ...values,
+                current_photos: ['https://picsum.photos/seed/new-animal/400/300'],
+                initial_photos: ['https://picsum.photos/seed/new-animal-initial/400/300'],
+                created_by: MOCK_ADMIN_USER.id, // In a real app, this would be the logged-in user's ID
+                sale_price: values.for_sale ? (values.estimated_value || 0) * 1.1 : undefined,
+            };
+            await addAnimalAction(animalData);
+            toast({
+                title: "Animal Saved!",
+                description: `${values.name} has been added to the system.`
+            });
+            onOpenChange(false);
+            router.refresh(); // Re-fetches data on the page
+        } catch (error) {
+             toast({
+                variant: 'destructive',
+                title: 'Failed to Save Animal',
+                description: 'An error occurred while saving the animal. Please try again.',
+            });
+        }
     })
-    onOpenChange(false);
   }
 
   const handleAiValuation = () => {
@@ -111,7 +135,7 @@ export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) 
       });
       return;
     }
-    startTransition(async () => {
+    startAiValuationTransition(async () => {
       try {
         const result = await getAnimalValuation({
           breed,
@@ -294,8 +318,8 @@ export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) 
                           </FormControl>
                           <Popover>
                             <PopoverTrigger asChild>
-                                <Button type="button" variant="outline" onClick={handleAiValuation} disabled={isPending} className="w-auto">
-                                {isPending ? ( <Loader className="animate-spin" /> ) : <WandSparkles />}
+                                <Button type="button" variant="outline" onClick={handleAiValuation} disabled={isAiValuating} className="w-auto">
+                                {isAiValuating ? ( <Loader className="animate-spin" /> ) : <WandSparkles />}
                                 <span className="sr-only">Get AI Valuation</span>
                                 </Button>
                             </PopoverTrigger>
@@ -398,7 +422,10 @@ export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) 
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Save Animal</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader className="animate-spin mr-2" />}
+                Save Animal
+              </Button>
             </DialogFooter>
           </form>
         </Form>
