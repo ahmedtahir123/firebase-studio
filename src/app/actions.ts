@@ -2,8 +2,8 @@
 
 import { estimateAnimalValue } from '@/ai/flows/animal-valuation';
 import type { EstimateAnimalValueInput } from '@/ai/flows/animal-valuation';
-import { addAnimal, updateAnimal as updateAnimalInDb, deleteAnimal as deleteAnimalFromDb } from '@/services/firestore';
-import type { Animal } from '@/lib/types';
+import { addAnimal, updateAnimal as updateAnimalInDb, deleteAnimal as deleteAnimalFromDb, addExpense, getExpenses, updateExpense, deleteExpense as deleteExpenseFromDb } from '@/services/firestore';
+import type { Animal, Expense } from '@/lib/types';
 
 
 export async function getAnimalValuation(input: EstimateAnimalValueInput) {
@@ -41,5 +41,34 @@ export async function deleteAnimalAction(animalId: string) {
     } catch (error) {
         console.error('Error deleting animal from firestore:', error);
         throw new Error('Failed to delete animal.');
+    }
+}
+
+
+export async function addExpenseAction(expenseData: Omit<Expense, 'id'>) {
+    try {
+        const docId = await addExpense(expenseData);
+        return docId;
+    } catch (error) {
+        console.error('Error adding expense to firestore:', error);
+        throw new Error('Failed to save expense.');
+    }
+}
+
+export async function updateExpenseAction(expenseId: string, expenseData: Partial<Omit<Expense, 'id'>>) {
+    try {
+        await updateExpense(expenseId, expenseData);
+    } catch (error) {
+        console.error('Error updating expense in firestore:', error);
+        throw new Error('Failed to update expense.');
+    }
+}
+
+export async function deleteExpenseAction(expenseId: string) {
+    try {
+        await deleteExpenseFromDb(expenseId);
+    } catch (error) {
+        console.error('Error deleting expense from firestore:', error);
+        throw new Error('Failed to delete expense.');
     }
 }

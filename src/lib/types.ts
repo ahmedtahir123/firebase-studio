@@ -88,7 +88,7 @@ export interface Expense {
   category: ExpenseCategory;
   description: string;
   amount: number;
-  expense_date: string;
+  expense_date: string; // Storing as ISO string
   receipt_url?: string;
 }
 

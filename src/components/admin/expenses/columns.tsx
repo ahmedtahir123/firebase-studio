@@ -12,7 +12,29 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+  } from '@/components/ui/alert-dialog';
 import { MoreHorizontal } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { deleteExpenseAction } from '@/app/actions';
+
+// This type is used to add the openEditDialog function to the table meta
+declare module '@tanstack/react-table' {
+    interface TableMeta<TData> {
+      openEditDialog: (data: TData) => void
+    }
+  }
 
 export const columns: ColumnDef<Expense>[] = [
   {
@@ -45,11 +67,35 @@ export const columns: ColumnDef<Expense>[] = [
   },
   {
     id: 'actions',
-    cell: ({ row, table }) => {
+    cell: function Cell({ row, table }) {
       const expense = row.original;
-      const { openEditDialog } = (table.options.meta as any) || {};
+      const { toast } = useToast();
+      const router = useRouter();
+      const [isDeleting, setIsDeleting] = useState(false);
+
+      const handleDelete = async () => {
+        setIsDeleting(true);
+        try {
+            await deleteExpenseAction(expense.id);
+            toast({
+                title: "Expense Deleted",
+                description: `The expense has been removed from the system.`,
+            });
+            router.refresh();
+        } catch (error) {
+            toast({
+                variant: 'destructive',
+                title: "Deletion Failed",
+                description: "Could not delete the expense. Please try again.",
+            });
+        } finally {
+            setIsDeleting(false);
+        }
+      }
+
 
       return (
+        <AlertDialog>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-8 w-8 p-0">
@@ -59,14 +105,29 @@ export const columns: ColumnDef<Expense>[] = [
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => openEditDialog(expense)}>
+            <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(expense)}>
               Edit Expense
             </DropdownMenuItem>
-            <DropdownMenuItem className="text-destructive">
-              Delete Expense
-            </DropdownMenuItem>
+            <AlertDialogTrigger asChild>
+                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete Expense</DropdownMenuItem>
+            </AlertDialogTrigger>
           </DropdownMenuContent>
         </DropdownMenu>
+         <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete this expense record.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete} disabled={isDeleting}>
+                    {isDeleting ? 'Deleting...' : 'Continue'}
+                </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+        </AlertDialog>
       );
     },
   },

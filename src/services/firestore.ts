@@ -1,6 +1,6 @@
 import { db } from '@/lib/firebase';
 import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where } from 'firebase/firestore';
-import type { Animal } from '@/lib/types';
+import type { Animal, Expense } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
 
 
@@ -57,3 +57,40 @@ export async function deleteAnimal(animalId: string): Promise<void> {
     const animalRef = doc(db, 'animals', animalId);
     await deleteDoc(animalRef);
 }
+
+
+// Expenses
+export async function getExpenses(): Promise<Expense[]> {
+    const expensesCol = collection(db, 'expenses');
+    const expenseSnapshot = await getDocs(expensesCol);
+    const expenseList = expenseSnapshot.docs.map(doc => {
+      const data = doc.data();
+      const expense_date = data.expense_date instanceof Timestamp ? serializeFirestoreTimestamp(data.expense_date) : new Date().toISOString();
+      return { id: doc.id, ...data, expense_date } as Expense;
+    });
+    return expenseList;
+  }
+  
+  export async function addExpense(expenseData: Omit<Expense, 'id'>): Promise<string> {
+      const expensesCol = collection(db, 'expenses');
+      // Convert ISO string date back to Firestore Timestamp for storing
+      const docRef = await addDoc(expensesCol, {
+          ...expenseData,
+          expense_date: Timestamp.fromDate(new Date(expenseData.expense_date)),
+      });
+      return docRef.id;
+  }
+  
+  export async function updateExpense(expenseId: string, expenseData: Partial<Omit<Expense, 'id'>>): Promise<void> {
+      const expenseRef = doc(db, 'expenses', expenseId);
+      const dataToUpdate: any = { ...expenseData };
+      if (expenseData.expense_date) {
+        dataToUpdate.expense_date = Timestamp.fromDate(new Date(expenseData.expense_date));
+      }
+      await setDoc(expenseRef, dataToUpdate, { merge: true });
+  }
+  
+  export async function deleteExpense(expenseId: string): Promise<void> {
+      const expenseRef = doc(db, 'expenses', expenseId);
+      await deleteDoc(expenseRef);
+  }

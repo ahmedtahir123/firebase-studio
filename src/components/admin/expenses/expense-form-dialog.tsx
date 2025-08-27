@@ -33,12 +33,14 @@ import * as z from 'zod';
 import { EXPENSE_CATEGORIES } from '@/lib/constants';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Loader } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import type { Expense } from '@/lib/types';
-import { useEffect } from 'react';
+import { useEffect, useTransition } from 'react';
+import { addExpenseAction, updateExpenseAction } from '@/app/actions';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   expense_date: z.date({
@@ -59,6 +61,8 @@ interface ExpenseFormDialogProps {
 
 export function ExpenseFormDialog({ open, onOpenChange, expense }: ExpenseFormDialogProps) {
   const { toast } = useToast();
+  const router = useRouter();
+  const [isSubmitting, startSubmittingTransition] = useTransition();
 
   const form = useForm<ExpenseFormValues>({
     resolver: zodResolver(formSchema),
@@ -86,12 +90,35 @@ export function ExpenseFormDialog({ open, onOpenChange, expense }: ExpenseFormDi
 
 
   function onSubmit(values: ExpenseFormValues) {
-    console.log(values);
-    toast({
-        title: `Expense ${expense ? 'Updated' : 'Saved'}!`,
-        description: `The expense has been ${expense ? 'updated' : 'added'} in the system.`
+    startSubmittingTransition(async () => {
+        try {
+            const expenseData = {
+                ...values,
+                expense_date: values.expense_date.toISOString(),
+            }
+            if (expense) {
+                await updateExpenseAction(expense.id, expenseData);
+                toast({
+                    title: "Expense Updated!",
+                    description: `The expense has been updated in the system.`
+                });
+            } else {
+                await addExpenseAction(expenseData);
+                toast({
+                    title: "Expense Saved!",
+                    description: `The expense has been added to the system.`
+                });
+            }
+            onOpenChange(false);
+            router.refresh();
+        } catch (error) {
+             toast({
+                variant: 'destructive',
+                title: `Failed to ${expense ? 'Update' : 'Save'} Expense`,
+                description: 'An error occurred while saving the expense. Please try again.',
+            });
+        }
     })
-    onOpenChange(false);
   }
 
   return (
@@ -125,7 +152,7 @@ export function ExpenseFormDialog({ open, onOpenChange, expense }: ExpenseFormDi
                     render={({ field }) => (
                     <FormItem>
                         <FormLabel>Category</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                             <SelectTrigger>
                             <SelectValue placeholder="Select a category" />
@@ -198,7 +225,10 @@ export function ExpenseFormDialog({ open, onOpenChange, expense }: ExpenseFormDi
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Save Expense</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader className="animate-spin mr-2" />}
+                {expense ? 'Update Expense' : 'Save Expense'}
+              </Button>
             </DialogFooter>
           </form>
         </Form>
