@@ -1,0 +1,129 @@
+'use client';
+
+import type { Animal, WeightRecord } from '@/lib/types';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { ScrollArea } from '../ui/scroll-area';
+import Image from 'next/image';
+import { Badge } from '../ui/badge';
+import { WeightProgressChart } from '../charts/weight-progress-chart';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { format } from 'date-fns';
+
+interface AnimalProgressModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  animal: Animal;
+  weightRecords: WeightRecord[];
+}
+
+export function AnimalProgressModal({
+  isOpen,
+  onClose,
+  animal,
+  weightRecords,
+}: AnimalProgressModalProps) {
+  const totalGain = animal.current_weight - animal.initial_weight;
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl w-full h-[90vh]">
+        <DialogHeader>
+          <DialogTitle>Progress for {animal.name}</DialogTitle>
+        </DialogHeader>
+        <ScrollArea className="h-full pr-4">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-1">
+            <div className="lg:col-span-1 space-y-6">
+              <Card>
+                <CardHeader>
+                    <CardTitle>Key Details</CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm space-y-2">
+                    <p><strong className="font-semibold">Breed:</strong> <span className="capitalize">{animal.breed}</span></p>
+                    <p><strong className="font-semibold">Health:</strong> <Badge variant="outline" className="capitalize">{animal.health_status.replace('_', ' ')}</Badge></p>
+                    <p><strong className="font-semibold">Location:</strong> {animal.location}</p>
+                    <p><strong className="font-semibold">Vaccinations:</strong> {animal.vaccinations}</p>
+                    <p><strong className="font-semibold">Feeding:</strong> {animal.feeding_notes}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                    <CardTitle>Weight Progress</CardTitle>
+                </CardHeader>
+                 <CardContent className="grid grid-cols-2 gap-4 text-center">
+                    <div>
+                        <p className="text-2xl font-bold">{animal.initial_weight}<span className="text-sm font-normal">kg</span></p>
+                        <p className="text-xs text-muted-foreground">Initial</p>
+                    </div>
+                    <div>
+                        <p className="text-2xl font-bold">{animal.current_weight}<span className="text-sm font-normal">kg</span></p>
+                        <p className="text-xs text-muted-foreground">Current</p>
+                    </div>
+                    <div className="col-span-2">
+                        <p className="text-3xl font-bold text-green-600">+{totalGain}<span className="text-lg font-normal">kg</span></p>
+                        <p className="text-sm text-muted-foreground">Total Gain</p>
+                    </div>
+                 </CardContent>
+              </Card>
+            </div>
+            <div className="lg:col-span-2 space-y-6">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Before & After</CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid grid-cols-2 gap-4">
+                        <div>
+                            <p className="text-center font-semibold mb-2">Initial Photos</p>
+                            <Image src={animal.initial_photos[0]} alt="Initial photo" width={300} height={225} className="rounded-lg object-cover" data-ai-hint={`${animal.type}`} />
+                        </div>
+                         <div>
+                            <p className="text-center font-semibold mb-2">Current Photos</p>
+                            <Image src={animal.current_photos[0]} alt="Current photo" width={300} height={225} className="rounded-lg object-cover" data-ai-hint={`${animal.type}`} />
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Weight Progression</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <WeightProgressChart data={weightRecords} />
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Weight History Log</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead>Weight (kg)</TableHead>
+                                    <TableHead>Notes</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {weightRecords.sort((a,b) => new Date(b.date_recorded).getTime() - new Date(a.date_recorded).getTime()).map(record => (
+                                    <TableRow key={record.id}>
+                                        <TableCell>{format(new Date(record.date_recorded), 'MMM dd, yyyy')}</TableCell>
+                                        <TableCell>{record.weight}</TableCell>
+                                        <TableCell>{record.notes}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </div>
+          </div>
+        </ScrollArea>
+      </DialogContent>
+    </Dialog>
+  );
+}

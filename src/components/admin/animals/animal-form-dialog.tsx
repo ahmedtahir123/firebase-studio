@@ -1,0 +1,408 @@
+'use client';
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import * as z from 'zod';
+import {
+  ANIMAL_TYPES,
+  GENDERS,
+  HEALTH_STATUSES,
+  OWNERSHIP_TYPES,
+} from '@/lib/constants';
+import { Switch } from '@/components/ui/switch';
+import { getAnimalValuation } from '@/app/actions';
+import { useState, useTransition } from 'react';
+import { Loader, WandSparkles } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+
+const formSchema = z.object({
+  name: z.string().min(2, 'Name is too short'),
+  type: z.enum(ANIMAL_TYPES),
+  breed: z.string().min(2, 'Breed is required'),
+  age_months: z.coerce.number().int().positive('Age must be positive'),
+  current_weight: z.coerce.number().positive('Weight must be positive'),
+  initial_weight: z.coerce.number().positive('Weight must be positive'),
+  ownership_type: z.enum(OWNERSHIP_TYPES),
+  health_status: z.enum(HEALTH_STATUSES),
+  gender: z.enum(GENDERS),
+  location: z.string().min(2, 'Location is required'),
+  vaccinations: z.string().optional(),
+  feeding_notes: z.string().optional(),
+  lineage_notes: z.string().optional(),
+  for_sale: z.boolean().default(false),
+  is_breeding_stock: z.boolean().default(false),
+  estimated_value: z.coerce.number().optional(),
+});
+
+type AnimalFormValues = z.infer<typeof formSchema>;
+
+interface AnimalFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function AnimalFormDialog({ open, onOpenChange }: AnimalFormDialogProps) {
+  const [isPending, startTransition] = useTransition();
+  const [aiReasoning, setAiReasoning] = useState('');
+  const { toast } = useToast();
+
+  const form = useForm<AnimalFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: '',
+      type: 'cow',
+      age_months: 12,
+      current_weight: 100,
+      initial_weight: 50,
+      ownership_type: 'farmer_owned',
+      health_status: 'good',
+      gender: 'male',
+      location: '',
+      for_sale: false,
+      is_breeding_stock: false,
+    },
+  });
+
+  function onSubmit(values: AnimalFormValues) {
+    console.log(values);
+    toast({
+        title: "Animal Saved!",
+        description: `${values.name} has been added to the system.`
+    })
+    onOpenChange(false);
+  }
+
+  const handleAiValuation = () => {
+    const { breed, age_months, current_weight } = form.getValues();
+    if (!breed || !age_months || !current_weight) {
+      toast({
+        variant: 'destructive',
+        title: 'Missing Information',
+        description: 'Please provide breed, age, and weight for AI valuation.',
+      });
+      return;
+    }
+    startTransition(async () => {
+      try {
+        const result = await getAnimalValuation({
+          breed,
+          ageMonths: age_months,
+          weight: current_weight,
+        });
+        form.setValue('estimated_value', result.estimatedValue);
+        setAiReasoning(result.reasoning);
+        toast({
+            title: "AI Valuation Complete",
+            description: `Estimated value is ${result.estimatedValue}.`
+        })
+      } catch (error) {
+        toast({
+          variant: 'destructive',
+          title: 'AI Valuation Failed',
+          description:
+            'Could not get an estimate. Please try again.',
+        });
+      }
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px] md:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Add New Animal</DialogTitle>
+          <DialogDescription>
+            Enter the details of the new animal to add it to your farm records.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <ScrollArea className="h-[60vh] pr-6">
+              <div className="space-y-6">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Name / Identifier</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., Raja" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="breed"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Breed</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., Sahiwal" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <div className="grid md:grid-cols-3 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="type"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Type</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select animal type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {ANIMAL_TYPES.map(type => <SelectItem key={type} value={type} className="capitalize">{type}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="gender"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Gender</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select gender" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                          {GENDERS.map(gender => <SelectItem key={gender} value={gender} className="capitalize">{gender}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                   <FormField
+                    control={form.control}
+                    name="health_status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Health Status</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select health status" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                          {HEALTH_STATUSES.map(status => <SelectItem key={status} value={status} className="capitalize">{status.replace("_", " ")}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid md:grid-cols-3 gap-4">
+                     <FormField
+                        control={form.control}
+                        name="age_months"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Age (months)</FormLabel>
+                            <FormControl>
+                            <Input type="number" placeholder="12" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="current_weight"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Current Weight (kg)</FormLabel>
+                            <FormControl>
+                            <Input type="number" placeholder="450" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="initial_weight"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Initial Weight (kg)</FormLabel>
+                            <FormControl>
+                            <Input type="number" placeholder="150" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                </div>
+                
+                <div className="grid md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="estimated_value"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Estimated Value (PKR)</FormLabel>
+                        <div className="flex gap-2">
+                          <FormControl>
+                            <Input type="number" placeholder="350000" {...field} />
+                          </FormControl>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                                <Button type="button" variant="outline" onClick={handleAiValuation} disabled={isPending} className="w-auto">
+                                {isPending ? ( <Loader className="animate-spin" /> ) : <WandSparkles />}
+                                <span className="sr-only">Get AI Valuation</span>
+                                </Button>
+                            </PopoverTrigger>
+                            {aiReasoning && (
+                                <PopoverContent>
+                                    <p className="text-sm font-semibold">AI Valuation Reasoning:</p>
+                                    <p className="text-sm text-muted-foreground">{aiReasoning}</p>
+                                </PopoverContent>
+                            )}
+                          </Popover>
+                        </div>
+                        <FormDescription>Enter value or use AI estimate.</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="location"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Location on Farm</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., Barn A" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="space-y-4">
+                    <FormField
+                    control={form.control}
+                    name="vaccinations"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Vaccination Notes</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="e.g., Fully vaccinated..." {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                    <FormField
+                    control={form.control}
+                    name="feeding_notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Feeding Notes</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="e.g., High-protein diet..." {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6 pt-4">
+                  <FormField
+                    control={form.control}
+                    name="for_sale"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                        <div className="space-y-0.5">
+                          <FormLabel>List for Sale</FormLabel>
+                          <FormDescription>
+                            Make this animal available on the marketplace.
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="is_breeding_stock"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                        <div className="space-y-0.5">
+                          <FormLabel>Breeding Stock</FormLabel>
+                          <FormDescription>
+                            Mark as part of the breeding program.
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+            </ScrollArea>
+            <DialogFooter className="pt-6">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">Save Animal</Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

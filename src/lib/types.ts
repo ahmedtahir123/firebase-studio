@@ -1,0 +1,93 @@
+export type AnimalType = 'goat' | 'cow' | 'camel' | 'sheep';
+export type OwnershipType = 'farmer_owned' | 'customer_owned';
+export type HealthStatus = 'excellent' | 'good' | 'fair' | 'needs_attention';
+export type Gender = 'male' | 'female';
+
+export interface Animal {
+  id: string;
+  name: string;
+  type: AnimalType;
+  breed: string;
+  age_months: number;
+  current_weight: number;
+  initial_weight: number;
+  ownership_type: OwnershipType;
+  customer_name?: string;
+  customer_contact?: string;
+  health_status: HealthStatus;
+  vaccinations: string;
+  current_photos: string[];
+  initial_photos: string[];
+  estimated_value: number;
+  monthly_cost?: number;
+  for_sale: boolean;
+  sale_price?: number;
+  location: string;
+  feeding_notes: string;
+  is_breeding_stock: boolean;
+  gender: Gender;
+  parent_male_id?: string;
+  parent_female_id?: string;
+  lineage_notes: string;
+  created_date: string;
+  updated_date: string;
+  created_by: string;
+}
+
+export interface WeightRecord {
+  id: string;
+  animal_id: string;
+  weight: number;
+  date_recorded: string;
+  notes: string;
+  photos: string[];
+}
+
+export type PaymentType = 'monthly_rearing' | 'medical_expense' | 'feed_cost' | 'final_payment';
+export type PaymentStatus = 'pending' | 'paid' | 'overdue';
+
+export interface Payment {
+  id: string;
+  animal_id: string;
+  customer_name: string;
+  amount: number;
+  payment_type: PaymentType;
+  payment_status: PaymentStatus;
+  due_date: string;
+  paid_date?: string;
+  notes: string;
+}
+
+export type BreedingEventType = 'mating' | 'pregnancy_confirmed' | 'birth';
+
+export interface BreedingEvent {
+  id: string;
+  male_animal_id: string;
+  female_animal_id: string;
+  event_type: BreedingEventType;
+  event_date: string;
+  expected_due_date?: string;
+  offspring_count?: number;
+  offspring_ids?: string[];
+  notes: string;
+}
+
+export type ExpenseCategory = 'feed' | 'labour' | 'utilities' | 'medical_supplies' | 'maintenance' | 'other';
+
+export interface Expense {
+  id: string;
+  category: ExpenseCategory;
+  description: string;
+  amount: number;
+  expense_date: string;
+  receipt_url?: string;
+}
+
+export type UserRole = 'admin' | 'customer';
+
+export interface User {
+  id: string;
+  full_name: string;
+  email: string;
+  role: UserRole;
+}
