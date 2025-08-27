@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
@@ -26,6 +27,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { deleteCustomerAction } from '@/app/actions';
 import { AlertDialogTrigger } from '@radix-ui/react-alert-dialog';
+import { Badge } from '@/components/ui/badge';
 
 // This type is used to add the openEditDialog function to the table meta
 declare module '@tanstack/react-table' {
@@ -48,6 +50,11 @@ export const columns: ColumnDef<Customer>[] = [
     header: 'Phone Number',
   },
   {
+    accessorKey: 'type',
+    header: 'Type',
+    cell: ({ row }) => <Badge variant="outline" className="capitalize">{row.original.type}</Badge>
+  },
+  {
     id: 'actions',
     cell: function Cell({ row, table }) {
       const customer = row.original;
@@ -60,7 +67,7 @@ export const columns: ColumnDef<Customer>[] = [
         try {
             await deleteCustomerAction(customer.id);
             toast({
-                title: "Customer Deleted",
+                title: "User Deleted",
                 description: `${customer.full_name} has been removed from the system.`,
             });
             router.refresh();
@@ -68,7 +75,7 @@ export const columns: ColumnDef<Customer>[] = [
             toast({
                 variant: 'destructive',
                 title: "Deletion Failed",
-                description: "Could not delete the customer. Please try again.",
+                description: "Could not delete the user. Please try again.",
             });
         } finally {
             setIsDeleting(false);
@@ -87,7 +94,7 @@ export const columns: ColumnDef<Customer>[] = [
             <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
                 <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(customer)}>
-                    Edit customer
+                    Edit user
                 </DropdownMenuItem>
                 <AlertDialogTrigger asChild>
                     <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete</DropdownMenuItem>
@@ -98,7 +105,7 @@ export const columns: ColumnDef<Customer>[] = [
                 <AlertDialogHeader>
                     <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        This action cannot be undone. This will permanently delete the customer
+                        This action cannot be undone. This will permanently delete the user
                         record for <span className="font-semibold">{customer.full_name}</span>.
                     </AlertDialogDescription>
                 </AlertDialogHeader>

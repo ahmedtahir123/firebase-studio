@@ -1,7 +1,8 @@
+
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import type { PaymentWithAnimalName, PaymentStatus } from '@/lib/types';
+import type { PaymentWithNames, PaymentStatus } from '@/lib/types';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,7 +45,7 @@ declare module '@tanstack/react-table' {
 
 const PAYMENT_STATUS_OPTIONS: PaymentStatus[] = ['pending', 'paid', 'overdue'];
 
-export const columns: ColumnDef<PaymentWithAnimalName>[] = [
+export const columns: ColumnDef<PaymentWithNames>[] = [
   {
     accessorKey: 'customer_name',
     header: 'Customer',

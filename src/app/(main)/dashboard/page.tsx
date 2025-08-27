@@ -1,6 +1,9 @@
+
 import {
   getAnimals,
   getPayments,
+  getCustomers,
+  getPaymentsWithNames,
 } from '@/services/firestore';
 import {
   Card,
@@ -13,6 +16,7 @@ import {
   Activity,
   List,
   CreditCard,
+  Users,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
@@ -25,24 +29,23 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/page-header';
-import type { PaymentWithAnimalName } from '@/lib/types';
+import type { PaymentWithNames } from '@/lib/types';
 
 
 export default async function DashboardPage() {
-  const [animals, payments] = await Promise.all([getAnimals(), getPayments()]);
+  const [animals, payments, customers, paymentsWithNames] = await Promise.all([
+    getAnimals(), 
+    getPayments(),
+    getCustomers(),
+    getPaymentsWithNames(),
+  ]);
 
   const totalAnimals = animals.length;
   const animalsForSale = animals.filter((a) => a.for_sale).length;
   const totalValue = animals.reduce((sum, a) => sum + a.estimated_value, 0);
 
-  const animalMap = new Map(animals.map((a) => [a.id, a.name]));
-
-  const pendingPayments: PaymentWithAnimalName[] = payments
+  const pendingPayments: PaymentWithNames[] = paymentsWithNames
     .filter((p) => p.payment_status === 'pending' || p.payment_status === 'overdue')
-    .map((p) => ({
-      ...p,
-      animal_name: animalMap.get(p.animal_id) || 'N/A',
-    }));
     
   const recentAnimals = [...animals].sort((a,b) => new Date(b.created_date).getTime() - new Date(a.created_date).getTime());
 
@@ -102,13 +105,13 @@ export default async function DashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Payment Alerts</CardTitle>
-            <CreditCard className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Customer Base</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{pendingPayments.length}</div>
+            <div className="text-2xl font-bold">{customers.length}</div>
             <p className="text-xs text-muted-foreground">
-              Pending or overdue payments
+              Farmers and Customers
             </p>
           </CardContent>
         </Card>

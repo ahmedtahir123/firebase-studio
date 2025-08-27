@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where, limit } from 'firebase/firestore';
-import type { Animal, Expense, Payment, BreedingEvent, WeightRecord, Customer } from '@/lib/types';
+import type { Animal, AnimalWithOwner, Expense, Payment, PaymentWithNames, BreedingEvent, WeightRecord, Customer } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
 
 
@@ -23,6 +23,16 @@ export async function getAnimals(): Promise<Animal[]> {
   return animalList;
 }
 
+export async function getAnimalsWithOwners(): Promise<AnimalWithOwner[]> {
+    const [animals, customers] = await Promise.all([getAnimals(), getCustomers()]);
+    const customerMap = new Map(customers.map(c => [c.id, c.full_name]));
+
+    return animals.map(animal => ({
+        ...animal,
+        owner_name: customerMap.get(animal.owner_id) || 'Unknown Owner',
+    }));
+}
+
 export async function getAnimalsForSale(): Promise<Animal[]> {
     const animalsCol = collection(db, 'animals');
     const q = query(animalsCol, where('for_sale', '==', true));
@@ -37,9 +47,9 @@ export async function getAnimalsForSale(): Promise<Animal[]> {
     return animalList;
 }
   
-export async function getAnimalsByCustomer(customerName: string): Promise<Animal[]> {
+export async function getAnimalsByOwner(ownerId: string): Promise<Animal[]> {
     const animalsCol = collection(db, 'animals');
-    const q = query(animalsCol, where('customer_name', '==', customerName));
+    const q = query(animalsCol, where('owner_id', '==', ownerId));
     const animalSnapshot = await getDocs(q);
     const animalList = animalSnapshot.docs.map(doc => {
         const data = doc.data();
@@ -135,6 +145,23 @@ export async function getPayments(): Promise<Payment[]> {
       return { id: doc.id, ...data, due_date, paid_date } as Payment;
     });
     return paymentList;
+}
+
+export async function getPaymentsWithNames(): Promise<PaymentWithNames[]> {
+    const [payments, animals, customers] = await Promise.all([
+        getPayments(),
+        getAnimals(),
+        getCustomers(),
+    ]);
+
+    const animalMap = new Map(animals.map((a) => [a.id, a.name]));
+    const customerMap = new Map(customers.map((c) => [c.id, c.full_name]));
+
+    return payments.map((p) => ({
+        ...p,
+        animal_name: animalMap.get(p.animal_id) || 'N/A',
+        customer_name: customerMap.get(p.customer_id) || 'N/A',
+    }));
 }
 
 export async function addPayment(paymentData: Omit<Payment, 'id'>): Promise<string> {
@@ -249,15 +276,19 @@ export async function addCustomer(customerData: Omit<Customer, 'id' | 'role' | '
     const customersCol = collection(db, 'customers');
     const docRef = await addDoc(customersCol, {
         ...customerData,
-        role: 'customer',
+        role: customerData.type === 'farmer' ? 'admin' : 'customer',
         created_date: serverTimestamp(),
     });
     return docRef.id;
 }
 
-export async function updateCustomer(customerId: string, customerData: Partial<Omit<Customer, 'id'>>): Promise<void> {
+export async function updateCustomer(customerId: string, customerData: Partial<Omit<Customer, 'id' | 'role'>>): Promise<void> {
     const customerRef = doc(db, 'customers', customerId);
-    await setDoc(customerRef, customerData, { merge: true });
+    const dataToUpdate: any = { ...customerData };
+    if (customerData.type) {
+        dataToUpdate.role = customerData.type === 'farmer' ? 'admin' : 'customer';
+    }
+    await setDoc(customerRef, dataToUpdate, { merge: true });
 }
 
 export async function deleteCustomer(customerId: string): Promise<void> {

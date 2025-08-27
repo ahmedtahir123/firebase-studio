@@ -1,5 +1,6 @@
+
 import { MOCK_CUSTOMER_USER } from '@/lib/constants';
-import { getAnimalsByCustomer, getWeightRecords } from '@/services/firestore';
+import { getAnimalsByOwner, getWeightRecords, getCustomerByEmail } from '@/services/firestore';
 import {
   Card,
   CardContent,
@@ -12,7 +13,22 @@ import { CustomerAnimalCard } from '@/components/customer/customer-animal-card';
 import { PageHeader } from '@/components/shared/page-header';
 
 export default async function CustomerAnimalsPage() {
-  const customerAnimals = await getAnimalsByCustomer(MOCK_CUSTOMER_USER.full_name);
+  // In a real app, you would get the logged-in user's ID from the session.
+  // For this demo, we'll look up the mock customer by email to get their ID.
+  const customer = await getCustomerByEmail(MOCK_CUSTOMER_USER.email);
+
+  if (!customer) {
+    return (
+      <div className="flex flex-col gap-6">
+         <PageHeader
+            title="My Animals"
+            description="Could not find your records. Please contact support."
+         />
+      </div>
+    )
+  }
+
+  const customerAnimals = await getAnimalsByOwner(customer.id);
   
   const totalAnimals = customerAnimals.length;
   const totalValue = customerAnimals.reduce((sum, a) => sum + a.estimated_value, 0);
@@ -22,7 +38,7 @@ export default async function CustomerAnimalsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="My Animals"
-        description={`Welcome, ${MOCK_CUSTOMER_USER.full_name}! Track the progress of your animals.`}
+        description={`Welcome, ${customer.full_name}! Track the progress of your animals.`}
       />
        <div className="grid gap-4 md:grid-cols-3">
         <Card>

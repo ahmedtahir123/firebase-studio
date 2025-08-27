@@ -19,6 +19,13 @@ import {
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+  } from '@/components/ui/select';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
@@ -27,15 +34,16 @@ import { useTransition, useEffect } from 'react';
 import { Loader } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import type { Customer } from '@/lib/types';
+import type { Customer, UserType } from '@/lib/types';
+
+const USER_TYPES: UserType[] = ['customer', 'farmer'];
 
 const formSchema = z.object({
   full_name: z.string().min(2, 'Name is too short'),
   email: z.string().email('Invalid email address'),
   phone_number: z.string().min(1, 'Phone number is required'),
-  // In a real app, password handling would be more secure (e.g., one-way hashing).
-  // For this demo, we store it as plain text. This is NOT recommended for production.
   password: z.string().min(6, 'Password must be at least 6 characters long'),
+  type: z.enum(USER_TYPES),
 });
 
 type CustomerFormValues = z.infer<typeof formSchema>;
@@ -58,6 +66,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer }: CustomerFor
       email: '',
       phone_number: '',
       password: '',
+      type: 'customer',
     },
   });
 
@@ -70,6 +79,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer }: CustomerFor
             email: '',
             phone_number: '',
             password: '',
+            type: 'customer',
         });
     }
   }, [customer, form, open]);
@@ -80,26 +90,26 @@ export function CustomerFormDialog({ open, onOpenChange, customer }: CustomerFor
             if (customer) {
                  await updateCustomerAction(customer.id, values);
                  toast({
-                    title: "Customer Updated!",
+                    title: "User Updated!",
                     description: `${values.full_name}'s record has been updated.`
                 });
             } else {
                 await addCustomerAction(values);
                 toast({
-                    title: "Customer Added!",
+                    title: "User Added!",
                     description: `${values.full_name} has been added to the system.`
                 });
             }
             onOpenChange(false);
             router.refresh(); 
         } catch (error) {
-            let errorMessage = `Failed to ${customer ? 'Update' : 'Add'} Customer`;
+            let errorMessage = `Failed to ${customer ? 'Update' : 'Add'} User`;
             if (error instanceof Error) {
                 errorMessage = error.message;
             }
              toast({
                 variant: 'destructive',
-                title: `Failed to ${customer ? 'Update' : 'Add'} Customer`,
+                title: `Failed to ${customer ? 'Update' : 'Add'} User`,
                 description: errorMessage,
             });
         }
@@ -110,9 +120,9 @@ export function CustomerFormDialog({ open, onOpenChange, customer }: CustomerFor
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{customer ? 'Edit Customer' : 'Add New Customer'}</DialogTitle>
+          <DialogTitle>{customer ? 'Edit User' : 'Add New User'}</DialogTitle>
           <DialogDescription>
-            {customer ? "Update this customer's details." : 'Enter the details for the new customer account.'}
+            {customer ? "Update this user's details." : 'Enter the details for the new user account.'}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -130,6 +140,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer }: CustomerFor
                   </FormItem>
                 )}
               />
+              <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -156,6 +167,8 @@ export function CustomerFormDialog({ open, onOpenChange, customer }: CustomerFor
                   </FormItem>
                 )}
               />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
                <FormField
                 control={form.control}
                 name="password"
@@ -169,13 +182,34 @@ export function CustomerFormDialog({ open, onOpenChange, customer }: CustomerFor
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>User Type</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select user type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {USER_TYPES.map(type => <SelectItem key={type} value={type} className="capitalize">{type}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              </div>
             <DialogFooter className="pt-4">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting && <Loader className="animate-spin mr-2" />}
-                {customer ? 'Update Customer' : 'Add Customer'}
+                {customer ? 'Update User' : 'Add User'}
               </Button>
             </DialogFooter>
           </form>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -25,16 +26,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
 import { AnimalFormDialog } from './animal-form-dialog';
-import type { Animal } from '@/lib/types';
+import type { Animal, Customer } from '@/lib/types';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
+  owners: Customer[];
 }
 
 export function AnimalDataTable<TData, TValue>({
   columns,
   data,
+  owners
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
@@ -153,7 +156,7 @@ export function AnimalDataTable<TData, TValue>({
           Next
         </Button>
       </div>
-      <AnimalFormDialog open={isFormOpen} onOpenChange={handleOpenChange} animal={selectedAnimal} />
+      <AnimalFormDialog open={isFormOpen} onOpenChange={handleOpenChange} animal={selectedAnimal} owners={owners} />
     </div>
   );
 }

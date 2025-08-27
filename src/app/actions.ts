@@ -156,12 +156,12 @@ export async function addCustomerAction(customerData: Omit<Customer, 'id' | 'rol
     try {
         const existingEmail = await getCustomerByEmail(customerData.email);
         if (existingEmail) {
-            throw new Error('A customer with this email already exists.');
+            throw new Error('A user with this email already exists.');
         }
 
         const existingPhone = await getCustomerByPhone(customerData.phone_number);
         if (existingPhone) {
-            throw new Error('A customer with this phone number already exists.');
+            throw new Error('A user with this phone number already exists.');
         }
 
         const docId = await addCustomer(customerData);

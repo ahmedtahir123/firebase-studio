@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -36,13 +37,13 @@ import { CalendarIcon, Loader } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import type { PaymentWithAnimalName, Animal, Payment } from '@/lib/types';
+import type { PaymentWithNames, Animal, Payment, Customer } from '@/lib/types';
 import { useEffect, useTransition } from 'react';
 import { addPaymentAction, updatePaymentAction } from '@/app/actions';
 import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
-  customer_name: z.string().min(2, "Customer name is required"),
+  customer_id: z.string().min(1, "Customer is required"),
   animal_id: z.string().min(1, "Please select an animal."),
   amount: z.coerce.number().positive('Amount must be positive'),
   payment_type: z.enum(PAYMENT_TYPES),
@@ -57,11 +58,12 @@ type PaymentFormValues = z.infer<typeof formSchema>;
 interface PaymentFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  payment?: PaymentWithAnimalName;
+  payment?: PaymentWithNames;
   animals: Animal[];
+  customers: Customer[];
 }
 
-export function PaymentFormDialog({ open, onOpenChange, payment, animals }: PaymentFormDialogProps) {
+export function PaymentFormDialog({ open, onOpenChange, payment, animals, customers }: PaymentFormDialogProps) {
   const { toast } = useToast();
   const router = useRouter();
   const [isSubmitting, startSubmittingTransition] = useTransition();
@@ -84,7 +86,7 @@ export function PaymentFormDialog({ open, onOpenChange, payment, animals }: Paym
       });
     } else {
       form.reset({
-        customer_name: '',
+        customer_id: '',
         animal_id: undefined,
         amount: undefined,
         payment_type: 'monthly_rearing',
@@ -148,14 +150,21 @@ export function PaymentFormDialog({ open, onOpenChange, payment, animals }: Paym
             <div className="grid grid-cols-2 gap-4">
                <FormField
                   control={form.control}
-                  name="customer_name"
+                  name="customer_id"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Customer Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., Sadiq Khan" {...field} />
-                      </FormControl>
-                      <FormMessage />
+                        <FormLabel>Customer</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                            <SelectTrigger>
+                            <SelectValue placeholder="Select a customer" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            {customers.map(customer => <SelectItem key={customer.id} value={customer.id}>{customer.full_name}</SelectItem>)}
+                        </SelectContent>
+                        </Select>
+                        <FormMessage />
                     </FormItem>
                   )}
                 />

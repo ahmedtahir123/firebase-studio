@@ -1,7 +1,8 @@
+
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import type { Animal } from '@/lib/types';
+import type { Animal, AnimalWithOwner } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,7 +38,7 @@ declare module '@tanstack/react-table' {
     }
   }
 
-export const columns: ColumnDef<Animal>[] = [
+export const columns: ColumnDef<AnimalWithOwner>[] = [
   {
     accessorKey: 'name',
     header: 'Name',
@@ -79,13 +80,13 @@ export const columns: ColumnDef<Animal>[] = [
     cell: ({ row }) => `${row.original.age_months} months`,
   },
   {
-    accessorKey: 'ownership_type',
-    header: 'Ownership',
+    accessorKey: 'owner_name',
+    header: 'Owner',
     cell: ({ row }) => {
-      const ownership = row.original.ownership_type;
+      const ownerName = row.original.owner_name;
       return (
         <Badge variant="outline" className="capitalize">
-          {ownership.replace('_', ' ')}
+          {ownerName}
         </Badge>
       );
     },
@@ -164,7 +165,7 @@ export const columns: ColumnDef<Animal>[] = [
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem>View details</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(animal)}>
+                <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(animal as Animal)}>
                     Edit animal
                 </DropdownMenuItem>
                 <AlertDialogTrigger asChild>

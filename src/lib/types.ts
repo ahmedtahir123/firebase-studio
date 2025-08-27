@@ -1,4 +1,5 @@
 
+
 export type AnimalType = 'goat' | 'cow' | 'camel' | 'sheep';
 export type OwnershipType = 'farmer_owned' | 'customer_owned';
 export type HealthStatus = 'excellent' | 'good' | 'fair' | 'needs_attention';
@@ -12,9 +13,7 @@ export interface Animal {
   age_months: number;
   current_weight: number;
   initial_weight: number;
-  ownership_type: OwnershipType;
-  customer_name?: string;
-  customer_contact?: string;
+  owner_id: string; // Changed from ownership_type and customer_name
   health_status: HealthStatus;
   vaccinations: string;
   current_photos: string[];
@@ -35,6 +34,11 @@ export interface Animal {
   created_by: string;
 }
 
+export interface AnimalWithOwner extends Animal {
+  owner_name: string;
+}
+
+
 export interface WeightRecord {
   id: string;
   animal_id: string;
@@ -50,7 +54,7 @@ export type PaymentStatus = 'pending' | 'paid' | 'overdue';
 export interface Payment {
   id: string;
   animal_id: string;
-  customer_name: string;
+  customer_id: string; // Changed from customer_name
   amount: number;
   payment_type: PaymentType;
   payment_status: PaymentStatus;
@@ -59,8 +63,9 @@ export interface Payment {
   notes: string;
 }
 
-export interface PaymentWithAnimalName extends Payment {
+export interface PaymentWithNames extends Payment {
     animal_name: string;
+    customer_name: string;
 }
 
 export type BreedingEventType = 'mating' | 'pregnancy_confirmed' | 'birth';
@@ -93,21 +98,22 @@ export interface Expense {
   receipt_url?: string;
 }
 
-export type UserRole = 'admin' | 'customer';
+export type UserType = 'farmer' | 'customer';
 
 export interface Customer {
-  id: string;
+  id:string;
   full_name: string;
   email: string;
   phone_number: string;
   password?: string;
-  role: UserRole;
+  type: UserType;
   created_date: string;
+  role: 'admin' | 'customer'; // Role for app access
 }
 
 export interface User {
   id: string;
   full_name: string;
   email: string;
-  role: UserRole;
+  role: 'admin' | 'customer';
 }
