@@ -67,7 +67,14 @@ export function AppSidebar() {
                 </Link>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton icon={<Heart />}>Breeding</SidebarMenuButton>
+                <Link href="/breeding">
+                  <SidebarMenuButton
+                    isActive={isActive('/breeding')}
+                    icon={<Heart />}
+                  >
+                    Breeding
+                  </SidebarMenuButton>
+                </Link>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <Link href="/marketplace">
@@ -80,15 +87,34 @@ export function AppSidebar() {
                 </Link>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton icon={<Receipt />}>Payments</SidebarMenuButton>
+                <Link href="/payments">
+                  <SidebarMenuButton
+                    isActive={isActive('/payments')}
+                    icon={<Receipt />}
+                  >
+                    Payments
+                  </SidebarMenuButton>
+                </Link>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton icon={<FileText />}>
-                  Expenses
-                </SidebarMenuButton>
+                <Link href="/expenses">
+                  <SidebarMenuButton
+                    isActive={isActive('/expenses')}
+                    icon={<FileText />}
+                  >
+                    Expenses
+                  </SidebarMenuButton>
+                </Link>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton icon={<Users />}>Reports</SidebarMenuButton>
+                <Link href="/reports">
+                  <SidebarMenuButton
+                    isActive={isActive('/reports')}
+                    icon={<Users />}
+                  >
+                    Reports
+                  </SidebarMenuButton>
+                </Link>
               </SidebarMenuItem>
             </>
           ) : (
