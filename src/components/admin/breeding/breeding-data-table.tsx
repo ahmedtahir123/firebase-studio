@@ -21,7 +21,8 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { BreedingFormDialog } from './breeding-form-dialog';
+import type { BreedingEventWithAnimalNames } from '@/lib/types';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -33,7 +34,8 @@ export function BreedingDataTable<TData, TValue>({
   data,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const { toast } = useToast();
+  const [isFormOpen, setIsFormOpen] = React.useState(false);
+  const [selectedEvent, setSelectedEvent] = React.useState<BreedingEventWithAnimalNames | undefined>(undefined);
 
   const table = useReactTable({
     data,
@@ -45,19 +47,26 @@ export function BreedingDataTable<TData, TValue>({
     state: {
       sorting,
     },
+    meta: {
+        openEditDialog: (event: BreedingEventWithAnimalNames) => {
+            setSelectedEvent(event);
+            setIsFormOpen(true);
+        }
+    }
   });
 
-  const handleAddEvent = () => {
-    toast({
-      title: 'Feature Coming Soon',
-      description: 'Adding new breeding events will be enabled shortly.',
-    });
-  };
+  const handleOpenChange = (open: boolean) => {
+    setIsFormOpen(open);
+    if (!open) {
+        setSelectedEvent(undefined);
+    }
+  }
+
 
   return (
     <div>
       <div className="flex items-center justify-end py-4">
-        <Button onClick={handleAddEvent}>
+        <Button onClick={() => setIsFormOpen(true)}>
           <PlusCircle className="mr-2 h-4 w-4" />
           Add Breeding Event
         </Button>
@@ -130,6 +139,7 @@ export function BreedingDataTable<TData, TValue>({
           Next
         </Button>
       </div>
+      <BreedingFormDialog open={isFormOpen} onOpenChange={handleOpenChange} event={selectedEvent} />
     </div>
   );
 }
