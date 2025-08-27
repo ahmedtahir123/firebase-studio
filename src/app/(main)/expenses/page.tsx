@@ -1,4 +1,7 @@
 import { PageHeader } from '@/components/shared/page-header';
+import { mockExpenses } from '@/lib/mock-data';
+import { ExpensesDataTable } from '@/components/admin/expenses/expenses-data-table';
+import { columns } from '@/components/admin/expenses/columns';
 
 export default function ExpensesPage() {
   return (
@@ -7,16 +10,7 @@ export default function ExpensesPage() {
         title="Expense Tracking"
         description="Log and categorize all farm-related expenditures."
       />
-       <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm">
-        <div className="flex flex-col items-center gap-1 text-center">
-          <h3 className="text-2xl font-bold tracking-tight">
-            Expenses Module Coming Soon
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            Check back later for expense tracking features.
-          </p>
-        </div>
-      </div>
+      <ExpensesDataTable columns={columns} data={mockExpenses} />
     </div>
   );
 }

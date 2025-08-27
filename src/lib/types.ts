@@ -58,6 +58,10 @@ export interface Payment {
   notes: string;
 }
 
+export interface PaymentWithAnimalName extends Payment {
+    animal_name: string;
+}
+
 export type BreedingEventType = 'mating' | 'pregnancy_confirmed' | 'birth';
 
 export interface BreedingEvent {
@@ -70,6 +74,11 @@ export interface BreedingEvent {
   offspring_count?: number;
   offspring_ids?: string[];
   notes: string;
+}
+
+export interface BreedingEventWithAnimalNames extends BreedingEvent {
+    male_name: string;
+    female_name: string;
 }
 
 export type ExpenseCategory = 'feed' | 'labour' | 'utilities' | 'medical_supplies' | 'maintenance' | 'other';

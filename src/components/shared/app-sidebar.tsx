@@ -7,9 +7,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import { AppLogo } from '@/components/shared/icons';
 import { usePathname } from 'next/navigation';
@@ -21,9 +18,9 @@ import {
   ShoppingCart,
   Receipt,
   FileText,
-  Home,
   LogOut,
   Settings,
+  AreaChart,
 } from 'lucide-react';
 import Link from 'next/link';
 import { MOCK_ADMIN_USER } from '@/lib/constants'; // Using mock for role-based logic
@@ -110,7 +107,7 @@ export function AppSidebar() {
                 <Link href="/reports">
                   <SidebarMenuButton
                     isActive={isActive('/reports')}
-                    icon={<Users />}
+                    icon={<AreaChart />}
                   >
                     Reports
                   </SidebarMenuButton>
