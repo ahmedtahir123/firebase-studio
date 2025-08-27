@@ -1,3 +1,4 @@
+
 'use server';
 
 import { estimateAnimalValue } from '@/ai/flows/animal-valuation';
@@ -19,6 +20,7 @@ import {
     updateCustomer as updateCustomerInDb,
     deleteCustomer as deleteCustomerFromDb,
     getCustomerByEmail,
+    getCustomerByPhone,
 } from '@/services/firestore';
 import type { Animal, Expense, Payment, BreedingEvent, Customer } from '@/lib/types';
 import type { z } from 'zod';
@@ -152,16 +154,30 @@ export async function deleteBreedingEventAction(eventId: string) {
 
 export async function addCustomerAction(customerData: Omit<Customer, 'id' | 'role' | 'created_date'>) {
     try {
+        const existingEmail = await getCustomerByEmail(customerData.email);
+        if (existingEmail) {
+            throw new Error('A customer with this email already exists.');
+        }
+
+        const existingPhone = await getCustomerByPhone(customerData.phone_number);
+        if (existingPhone) {
+            throw new Error('A customer with this phone number already exists.');
+        }
+
         const docId = await addCustomer(customerData);
         return docId;
     } catch (error) {
         console.error('Error adding customer to firestore:', error);
+        if (error instanceof Error) {
+            throw error;
+        }
         throw new Error('Failed to save customer.');
     }
 }
 
 export async function updateCustomerAction(customerId: string, customerData: Partial<Omit<Customer, 'id'>>) {
     try {
+        // Optional: Add similar uniqueness checks here if email/phone can be updated
         await updateCustomerInDb(customerId, customerData);
     } catch (error) {
         console.error('Error updating customer in firestore:', error);

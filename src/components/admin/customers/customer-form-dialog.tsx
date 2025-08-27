@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -92,10 +93,14 @@ export function CustomerFormDialog({ open, onOpenChange, customer }: CustomerFor
             onOpenChange(false);
             router.refresh(); 
         } catch (error) {
+            let errorMessage = `Failed to ${customer ? 'Update' : 'Add'} Customer`;
+            if (error instanceof Error) {
+                errorMessage = error.message;
+            }
              toast({
                 variant: 'destructive',
                 title: `Failed to ${customer ? 'Update' : 'Add'} Customer`,
-                description: 'An error occurred while saving the customer. Please try again.',
+                description: errorMessage,
             });
         }
     })

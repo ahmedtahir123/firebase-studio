@@ -232,6 +232,18 @@ export async function getCustomerByEmail(email: string): Promise<Customer | null
     const created_date = docData.created_date instanceof Timestamp ? serializeFirestoreTimestamp(docData.created_date) : new Date().toISOString();
     return { id: snapshot.docs[0].id, ...docData, created_date } as Customer;
 }
+
+export async function getCustomerByPhone(phoneNumber: string): Promise<Customer | null> {
+    const customersCol = collection(db, 'customers');
+    const q = query(customersCol, where('phone_number', '==', phoneNumber), limit(1));
+    const snapshot = await getDocs(q);
+    if (snapshot.empty) {
+      return null;
+    }
+    const docData = snapshot.docs[0].data();
+    const created_date = docData.created_date instanceof Timestamp ? serializeFirestoreTimestamp(docData.created_date) : new Date().toISOString();
+    return { id: snapshot.docs[0].id, ...docData, created_date } as Customer;
+}
   
 export async function addCustomer(customerData: Omit<Customer, 'id' | 'role' | 'created_date'>): Promise<string> {
     const customersCol = collection(db, 'customers');
