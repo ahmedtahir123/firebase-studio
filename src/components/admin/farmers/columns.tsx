@@ -1,8 +1,9 @@
+
 // This is a new file: src/components/admin/farmers/columns.tsx
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import type { Customer } from '@/lib/types';
+import type { Customer, FarmerWithCounts } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,7 +37,7 @@ declare module '@tanstack/react-table' {
     }
   }
 
-export const columns: ColumnDef<Customer>[] = [
+export const columns: ColumnDef<FarmerWithCounts>[] = [
   {
     accessorKey: 'full_name',
     header: 'Full Name',
@@ -50,12 +51,18 @@ export const columns: ColumnDef<Customer>[] = [
     header: 'Location',
   },
   {
-    accessorKey: 'email',
-    header: 'Email',
+    accessorKey: 'animal_count',
+    header: 'Animals',
+    cell: ({ row }) => (
+        <div className="text-center">{row.original.animal_count}</div>
+      ),
   },
   {
-    accessorKey: 'phone_number',
-    header: 'Phone Number',
+    accessorKey: 'customer_count',
+    header: 'Customers',
+    cell: ({ row }) => (
+        <div className="text-center">{row.original.customer_count}</div>
+      ),
   },
   {
     id: 'actions',

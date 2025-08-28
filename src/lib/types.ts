@@ -141,6 +141,11 @@ export interface CustomerWithFarmer extends Customer {
     farmer_name: string;
 }
 
+export interface FarmerWithCounts extends Customer {
+    animal_count: number;
+    customer_count: number;
+}
+
 export interface User {
   id: string;
   full_name: string;
