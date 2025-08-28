@@ -1,6 +1,6 @@
 
 import { MOCK_CUSTOMER_USER } from '@/lib/constants';
-import { getAnimalsByOwner, getWeightRecords, getCustomerByEmail } from '@/services/firestore';
+import { getAnimalsByOwner, getWeightRecordsForAnimals, getCustomerByEmail } from '@/services/firestore';
 import {
   Card,
   CardContent,
@@ -11,6 +11,18 @@ import {
 import { Activity, CreditCard, Droplets } from 'lucide-react';
 import { CustomerAnimalCard } from '@/components/customer/customer-animal-card';
 import { PageHeader } from '@/components/shared/page-header';
+import type { WeightRecord } from '@/lib/types';
+
+async function getWeightRecordsForAnimals(animalIds: string[]): Promise<Map<string, WeightRecord[]>> {
+    const recordsMap = new Map<string, WeightRecord[]>();
+    // In a real app with many animals, you'd want to optimize this,
+    // possibly with a single query if your data model supports it.
+    for (const animalId of animalIds) {
+        const records = await getWeightRecords(animalId);
+        recordsMap.set(animalId, records);
+    }
+    return recordsMap;
+}
 
 export default async function CustomerAnimalsPage() {
   // In a real app, you would get the logged-in user's ID from the session.
@@ -29,6 +41,8 @@ export default async function CustomerAnimalsPage() {
   }
 
   const customerAnimals = await getAnimalsByOwner(customer.id);
+  const animalIds = customerAnimals.map(a => a.id);
+  const allWeightRecords = await getWeightRecordsForAnimals(animalIds);
   
   const totalAnimals = customerAnimals.length;
   const totalValue = customerAnimals.reduce((sum, a) => sum + a.estimated_value, 0);
@@ -92,8 +106,8 @@ export default async function CustomerAnimalsPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {customerAnimals.map(async (animal) => {
-            const weightRecords = await getWeightRecords(animal.id);
+        {customerAnimals.map((animal) => {
+            const weightRecords = allWeightRecords.get(animal.id) || [];
             return (
                 <CustomerAnimalCard key={animal.id} animal={animal} weightRecords={weightRecords} />
             )
