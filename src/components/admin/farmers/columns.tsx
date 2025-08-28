@@ -1,4 +1,3 @@
-
 // This is a new file: src/components/admin/farmers/columns.tsx
 'use client';
 
@@ -43,17 +42,20 @@ export const columns: ColumnDef<Customer>[] = [
     header: 'Full Name',
   },
   {
+    accessorKey: 'farm_name',
+    header: 'Farm Name',
+  },
+  {
+    accessorKey: 'farm_location',
+    header: 'Location',
+  },
+  {
     accessorKey: 'email',
     header: 'Email',
   },
   {
     accessorKey: 'phone_number',
     header: 'Phone Number',
-  },
-  {
-    accessorKey: 'type',
-    header: 'Type',
-    cell: ({ row }) => <Badge variant="secondary" className="capitalize">{row.original.type}</Badge>
   },
   {
     id: 'actions',
@@ -122,4 +124,3 @@ export const columns: ColumnDef<Customer>[] = [
     },
   },
 ];
-

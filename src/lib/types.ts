@@ -130,6 +130,8 @@ export interface Customer {
   password?: string;
   type: UserType;
   farmer_id?: string; // Link customer to a farmer
+  farm_name?: string;
+  farm_location?: string;
   created_date: string;
   role: UserRole; // Role for app access
 }
@@ -144,4 +146,3 @@ export interface User {
   email: string;
   role: UserRole;
 }
-

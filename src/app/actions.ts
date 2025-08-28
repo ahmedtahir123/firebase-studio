@@ -1,5 +1,3 @@
-
-
 'use server';
 
 import { estimateAnimalValue } from '@/ai/flows/animal-valuation';
@@ -158,7 +156,7 @@ export async function deleteBreedingEventAction(eventId: string) {
 }
 
 
-export async function addCustomerAction(customerData: Omit<Customer, 'id' | 'role' | 'created_date'>) {
+export async function addCustomerAction(customerData: Omit<Customer, 'id' | 'role' | 'created_date'>): Promise<string> {
     try {
         const existingEmail = await getCustomerByEmail(customerData.email);
         if (existingEmail) {

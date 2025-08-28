@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import * as React from 'react';
@@ -70,6 +68,10 @@ export function AnimalDataTable<TData extends Animal, TValue>({
     },
     meta: {
         openEditDialog: (animal: Animal) => {
+            const animalOwner = owners.find(o => o.id === animal.owner_id);
+            if (animalOwner?.type === 'farmer') {
+              // For farmers, we might want to set the owner to the farmer themselves
+            }
             setSelectedAnimal(animal);
             setIsFormOpen(true);
         },
@@ -96,6 +98,12 @@ export function AnimalDataTable<TData extends Animal, TValue>({
       setWeightRecords([]);
     }
   }
+
+  // Find the current farmer to assign as a potential owner
+  const farmerAsOwner = owners.find(o => o.id === farmerId);
+  const allOwners = farmerAsOwner ? [...owners, farmerAsOwner] : owners;
+  const uniqueOwners = Array.from(new Map(allOwners.map(item => [item.id, item])).values());
+
 
   return (
     <div>
@@ -181,7 +189,7 @@ export function AnimalDataTable<TData extends Animal, TValue>({
           Next
         </Button>
       </div>
-      <AnimalFormDialog open={isFormOpen} onOpenChange={handleFormOpenChange} animal={selectedAnimal} owners={owners} breeds={breeds} locations={locations} farmerId={farmerId} />
+      <AnimalFormDialog open={isFormOpen} onOpenChange={handleFormOpenChange} animal={selectedAnimal} owners={uniqueOwners} breeds={breeds} locations={locations} farmerId={farmerId} />
       {selectedAnimal && (
         <AnimalProgressModal 
             isOpen={isViewModalOpen}

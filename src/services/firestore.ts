@@ -1,5 +1,3 @@
-
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -79,6 +77,14 @@ export async function getAnimalsWithOwners(farmerId: string): Promise<AnimalWith
     
     const customerMap = new Map(customers.map(c => [c.id, c.full_name]));
     const locationMap = new Map(allLocations.map(l => [l.id, l.name]));
+
+    // Add farm name to customer map for farm-owned animals
+    const farmers = await getFarmers();
+    farmers.forEach(f => {
+        customerMap.set(f.id, f.farm_name || f.full_name);
+    })
+    customerMap.set(MOCK_ADMIN_USER.id, 'Farm Owned');
+
 
     return animals.map(animal => ({
         ...animal,
@@ -342,11 +348,7 @@ export async function getCustomersOnly(farmerId: string): Promise<CustomerWithFa
 
     // To display farmer name, we need all farmers, regardless of who is logged in.
     const farmers = await getFarmers();
-    const farmerMap = new Map(farmers.map(f => [f.id, f.full_name]));
-
-    // Also add super admin to map for farm-owned animals
-    farmerMap.set(MOCK_ADMIN_USER.id, 'Farm Owned');
-
+    const farmerMap = new Map(farmers.map(f => [f.id, f.farm_name || f.full_name]));
 
     return customerList.map(customer => ({
         ...customer,
@@ -407,4 +409,3 @@ export async function deleteCustomer(customerId: string): Promise<void> {
     const customerRef = doc(db, 'customers', customerId);
     await deleteDoc(customerRef);
 }
-
