@@ -39,42 +39,33 @@ import { MOCK_ADMIN_USER } from '@/lib/constants';
 
 const USER_TYPES: UserType[] = ['customer', 'farmer'];
 
-// We need a conditional schema because password is required for new users, but not for existing ones.
-const createFormSchema = (isEditing: boolean) => z.object({
-  full_name: z.string().min(2, 'Name is too short'),
-  email: z.string().email('Invalid email address'),
-  phone_number: z.string().min(1, 'Phone number is required'),
-  password: z.string().optional(),
-  type: z.enum(USER_TYPES),
-  farmer_id: z.string().optional(),
-  farm_name: z.string().optional(),
-  farm_location: z.string().optional(), // Main location
-  locations: z.array(z.object({ name: z.string().min(1, "Location name can't be empty.") })).optional(),
-}).refine(data => {
-    if (data.type === 'farmer' && (!data.farm_name || data.farm_name.length < 2)) {
-        return false;
-    }
-    return true;
-}, {
-    message: 'Farm name is required for farmers.',
-    path: ['farm_name'],
-}).refine(data => {
-    if (!isEditing && (!data.password || data.password.length < 6)) {
-      return false; // For new users, password is required and must be >= 6
-    }
-    return true;
-}, {
-    message: "Password must be at least 6 characters.",
-    path: ["password"],
-}).refine(data => {
-    if (isEditing && data.password && data.password.length > 0 && data.password.length < 6) {
-        return false; // For existing users, if password is provided, it must be >= 6
-    }
-    return true;
-}, {
-    message: "Password must be at least 6 characters.",
-    path: ["password"],
+const baseSchema = z.object({
+    full_name: z.string().min(2, 'Name is too short'),
+    email: z.string().email('Invalid email address'),
+    phone_number: z.string().min(1, 'Phone number is required'),
+    type: z.enum(USER_TYPES),
+    farmer_id: z.string().optional(),
+    farm_name: z.string().optional(),
+    farm_location: z.string().optional(), // Main location
+    locations: z.array(z.object({ name: z.string().min(1, "Location name can't be empty.") })).optional(),
 });
+
+const createFormSchema = (isEditing: boolean) => {
+    return baseSchema.extend({
+        password: isEditing
+            ? z.string().min(6, { message: "Password must be at least 6 characters." }).optional().or(z.literal(''))
+            : z.string().min(6, { message: "Password must be at least 6 characters." }),
+    }).refine(data => {
+        if (data.type === 'farmer') {
+            return data.farm_name && data.farm_name.length >= 2;
+        }
+        return true;
+    }, {
+        message: 'Farm name is required for farmers and must be at least 2 characters.',
+        path: ['farm_name'],
+    });
+};
+
 
 type CustomerFormValues = z.infer<ReturnType<typeof createFormSchema>>;
 
