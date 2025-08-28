@@ -13,16 +13,6 @@ import { CustomerAnimalCard } from '@/components/customer/customer-animal-card';
 import { PageHeader } from '@/components/shared/page-header';
 import type { WeightRecord } from '@/lib/types';
 
-async function getWeightRecordsForAnimals(animalIds: string[]): Promise<Map<string, WeightRecord[]>> {
-    const recordsMap = new Map<string, WeightRecord[]>();
-    // In a real app with many animals, you'd want to optimize this,
-    // possibly with a single query if your data model supports it.
-    for (const animalId of animalIds) {
-        const records = await getWeightRecords(animalId);
-        recordsMap.set(animalId, records);
-    }
-    return recordsMap;
-}
 
 export default async function CustomerAnimalsPage() {
   // In a real app, you would get the logged-in user's ID from the session.
