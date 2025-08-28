@@ -35,6 +35,7 @@ import { Loader } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import type { Customer, UserType } from '@/lib/types';
+import { MOCK_ADMIN_USER } from '@/lib/constants';
 
 const USER_TYPES: UserType[] = ['customer', 'farmer'];
 
@@ -54,9 +55,10 @@ interface CustomerFormDialogProps {
   onOpenChange: (open: boolean) => void;
   customer?: Customer;
   farmerId?: string; // Logged in farmer's ID
+  defaultUserType?: UserType;
 }
 
-export function CustomerFormDialog({ open, onOpenChange, customer, farmerId }: CustomerFormDialogProps) {
+export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, defaultUserType = 'customer' }: CustomerFormDialogProps) {
   const [isSubmitting, startSubmittingTransition] = useTransition();
   const { toast } = useToast();
   const router = useRouter();
@@ -68,9 +70,11 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId }: C
       email: '',
       phone_number: '',
       password: '',
-      type: 'customer',
+      type: defaultUserType,
     },
   });
+
+  const dialogTitle = defaultUserType === 'farmer' ? 'Farmer' : 'User';
 
   useEffect(() => {
     if (customer) {
@@ -81,10 +85,10 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId }: C
             email: '',
             phone_number: '',
             password: '',
-            type: 'customer',
+            type: defaultUserType,
         });
     }
-  }, [customer, form, open]);
+  }, [customer, form, open, defaultUserType]);
 
   async function onSubmit(values: CustomerFormValues) {
     startSubmittingTransition(async () => {
@@ -92,31 +96,34 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId }: C
             // If the logged-in user is a farmer, associate the new customer with them.
             if (farmerId && values.type === 'customer') {
                 values.farmer_id = farmerId;
+            } else {
+                // Super admin is creating the farmer
+                values.farmer_id = MOCK_ADMIN_USER.id;
             }
 
             if (customer) {
                  await updateCustomerAction(customer.id, values);
                  toast({
-                    title: "User Updated!",
+                    title: `${dialogTitle} Updated!`,
                     description: `${values.full_name}'s record has been updated.`
                 });
             } else {
                 await addCustomerAction(values);
                 toast({
-                    title: "User Added!",
+                    title: `${dialogTitle} Added!`,
                     description: `${values.full_name} has been added to the system.`
                 });
             }
             onOpenChange(false);
             router.refresh(); 
         } catch (error) {
-            let errorMessage = `Failed to ${customer ? 'Update' : 'Add'} User`;
+            let errorMessage = `Failed to ${customer ? 'Update' : 'Add'} ${dialogTitle}`;
             if (error instanceof Error) {
                 errorMessage = error.message;
             }
              toast({
                 variant: 'destructive',
-                title: `Failed to ${customer ? 'Update' : 'Add'} User`,
+                title: `Failed to ${customer ? `Update` : `Add`} ${dialogTitle}`,
                 description: errorMessage,
             });
         }
@@ -127,9 +134,9 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId }: C
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{customer ? 'Edit User' : 'Add New User'}</DialogTitle>
+          <DialogTitle>{customer ? `Edit ${dialogTitle}` : `Add New ${dialogTitle}`}</DialogTitle>
           <DialogDescription>
-            {customer ? "Update this user's details." : 'Enter the details for the new user account.'}
+            {customer ? `Update this ${dialogTitle.toLowerCase()}'s details.` : `Enter the details for the new ${dialogTitle.toLowerCase()} account.`}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -195,7 +202,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId }: C
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>User Type</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={!!defaultUserType}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select user type" />
@@ -216,7 +223,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId }: C
               </Button>
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting && <Loader className="animate-spin mr-2" />}
-                {customer ? 'Update User' : 'Add User'}
+                {customer ? `Update ${dialogTitle}` : `Add ${dialogTitle}`}
               </Button>
             </DialogFooter>
           </form>
@@ -225,3 +232,4 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId }: C
     </Dialog>
   );
 }
+

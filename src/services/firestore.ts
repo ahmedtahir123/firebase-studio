@@ -4,7 +4,7 @@
 
 import { db } from '@/lib/firebase';
 import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where, limit } from 'firebase/firestore';
-import type { Animal, AnimalWithOwner, Expense, Payment, PaymentWithNames, BreedingEvent, WeightRecord, Customer, Location, Breed } from '@/lib/types';
+import type { Animal, AnimalWithOwner, Expense, Payment, PaymentWithNames, BreedingEvent, WeightRecord, Customer, Location, Breed, CustomerWithFarmer } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
 
 
@@ -302,6 +302,42 @@ export async function getCustomers(): Promise<Customer[]> {
     return customerList;
 }
 
+export async function getFarmers(): Promise<Customer[]> {
+    const customersCol = collection(db, 'customers');
+    const q = query(customersCol, where('type', '==', 'farmer'));
+    const snapshot = await getDocs(q);
+    const farmerList = snapshot.docs.map(doc => {
+        const data = doc.data();
+        const created_date = data.created_date instanceof Timestamp ? serializeFirestoreTimestamp(data.created_date) : new Date().toISOString();
+        return { id: doc.id, ...data, created_date } as Customer;
+    });
+    return farmerList;
+}
+
+export async function getCustomersOnly(farmerId: string): Promise<CustomerWithFarmer[]> {
+    const customersCol = collection(db, 'customers');
+    // For super admin, fetch all customers. For farmers, fetch only their own.
+    const q = farmerId === 'user-super-admin-01' 
+        ? query(customersCol, where('type', '==', 'customer'))
+        : query(customersCol, where('type', '==', 'customer'), where('farmer_id', '==', farmerId));
+
+    const snapshot = await getDocs(q);
+    const customerList = snapshot.docs.map(doc => {
+        const data = doc.data();
+        const created_date = data.created_date instanceof Timestamp ? serializeFirestoreTimestamp(data.created_date) : new Date().toISOString();
+        return { id: doc.id, ...data, created_date } as Customer;
+    });
+
+    // To display farmer name, we need all farmers
+    const farmers = await getFarmers();
+    const farmerMap = new Map(farmers.map(f => [f.id, f.full_name]));
+
+    return customerList.map(customer => ({
+        ...customer,
+        farmer_name: customer.farmer_id ? farmerMap.get(customer.farmer_id) || 'N/A' : 'N/A'
+    }));
+}
+
 export async function getCustomerByEmail(email: string): Promise<Customer | null> {
     const customersCol = collection(db, 'customers');
     const q = query(customersCol, where('email', '==', email), limit(1));
@@ -355,3 +391,4 @@ export async function deleteCustomer(customerId: string): Promise<void> {
     const customerRef = doc(db, 'customers', customerId);
     await deleteDoc(customerRef);
 }
+

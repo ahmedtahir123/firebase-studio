@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -30,11 +31,13 @@ import type { Customer } from '@/lib/types';
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
+  farmerId: string;
 }
 
 export function CustomerDataTable<TData, TValue>({
   columns,
   data,
+  farmerId,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
@@ -153,7 +156,14 @@ export function CustomerDataTable<TData, TValue>({
           Next
         </Button>
       </div>
-      <CustomerFormDialog open={isFormOpen} onOpenChange={handleOpenChange} customer={selectedCustomer} />
+      <CustomerFormDialog 
+        open={isFormOpen} 
+        onOpenChange={handleOpenChange} 
+        customer={selectedCustomer} 
+        farmerId={farmerId} 
+        defaultUserType='customer'
+      />
     </div>
   );
 }
+

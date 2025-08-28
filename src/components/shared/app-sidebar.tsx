@@ -25,6 +25,7 @@ import {
   AreaChart,
   MapPin,
   Dna,
+  UserSquare,
 } from 'lucide-react';
 import Link from 'next/link';
 import type { UserRole } from '@/lib/types';
@@ -33,6 +34,21 @@ export function AppSidebar({ role }: { role: UserRole }) {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
   const userRole = role; 
+
+  const renderAdminLinks = () => (
+    <>
+       <SidebarMenuItem>
+        <Link href="/farmers">
+          <SidebarMenuButton
+            isActive={isActive('/farmers')}
+            icon={<UserSquare />}
+          >
+            Farmers
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+    </>
+  )
 
   const renderFarmerLinks = () => (
     <>
@@ -175,6 +191,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
 
       <SidebarContent className="p-2">
         <SidebarMenu>
+          { userRole === 'super_admin' && renderAdminLinks() }
           { (userRole === 'super_admin' || userRole === 'farmer') && renderFarmerLinks() }
           { userRole === 'customer' && renderCustomerLinks() }
         </SidebarMenu>

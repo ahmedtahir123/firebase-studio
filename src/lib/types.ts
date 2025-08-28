@@ -134,9 +134,14 @@ export interface Customer {
   role: UserRole; // Role for app access
 }
 
+export interface CustomerWithFarmer extends Customer {
+    farmer_name: string;
+}
+
 export interface User {
   id: string;
   full_name: string;
   email: string;
   role: UserRole;
 }
+

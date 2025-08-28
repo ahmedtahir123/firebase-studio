@@ -2,7 +2,7 @@
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import type { Customer } from '@/lib/types';
+import type { Customer, CustomerWithFarmer } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,7 +36,7 @@ declare module '@tanstack/react-table' {
     }
   }
 
-export const columns: ColumnDef<Customer>[] = [
+export const columns: ColumnDef<CustomerWithFarmer>[] = [
   {
     accessorKey: 'full_name',
     header: 'Full Name',
@@ -50,9 +50,9 @@ export const columns: ColumnDef<Customer>[] = [
     header: 'Phone Number',
   },
   {
-    accessorKey: 'type',
-    header: 'Type',
-    cell: ({ row }) => <Badge variant="outline" className="capitalize">{row.original.type}</Badge>
+    accessorKey: 'farmer_name',
+    header: 'Farmer',
+    cell: ({ row }) => <Badge variant="outline">{row.original.farmer_name}</Badge>
   },
   {
     id: 'actions',
@@ -121,3 +121,4 @@ export const columns: ColumnDef<Customer>[] = [
     },
   },
 ];
+

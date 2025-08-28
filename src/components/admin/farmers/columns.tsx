@@ -1,0 +1,125 @@
+
+// This is a new file: src/components/admin/farmers/columns.tsx
+'use client';
+
+import type { ColumnDef } from '@tanstack/react-table';
+import type { Customer } from '@/lib/types';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { MoreHorizontal } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { deleteCustomerAction } from '@/app/actions';
+import { AlertDialogTrigger } from '@radix-ui/react-alert-dialog';
+import { Badge } from '@/components/ui/badge';
+
+// This type is used to add the openEditDialog function to the table meta
+declare module '@tanstack/react-table' {
+    interface TableMeta<TData> {
+      openEditDialog: (data: TData) => void
+    }
+  }
+
+export const columns: ColumnDef<Customer>[] = [
+  {
+    accessorKey: 'full_name',
+    header: 'Full Name',
+  },
+  {
+    accessorKey: 'email',
+    header: 'Email',
+  },
+  {
+    accessorKey: 'phone_number',
+    header: 'Phone Number',
+  },
+  {
+    accessorKey: 'type',
+    header: 'Type',
+    cell: ({ row }) => <Badge variant="secondary" className="capitalize">{row.original.type}</Badge>
+  },
+  {
+    id: 'actions',
+    cell: function Cell({ row, table }) {
+      const customer = row.original;
+      const { toast } = useToast();
+      const router = useRouter();
+      const [isDeleting, setIsDeleting] = useState(false);
+
+      const handleDelete = async () => {
+        setIsDeleting(true);
+        try {
+            await deleteCustomerAction(customer.id);
+            toast({
+                title: "User Deleted",
+                description: `${customer.full_name} has been removed from the system.`,
+            });
+            router.refresh();
+        } catch (error) {
+            toast({
+                variant: 'destructive',
+                title: "Deletion Failed",
+                description: "Could not delete the user. Please try again.",
+            });
+        } finally {
+            setIsDeleting(false);
+        }
+      }
+
+      return (
+        <AlertDialog>
+            <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Open menu</span>
+                <MoreHorizontal className="h-4 w-4" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(customer)}>
+                    Edit user
+                </DropdownMenuItem>
+                <AlertDialogTrigger asChild>
+                    <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete</DropdownMenuItem>
+                </AlertDialogTrigger>
+            </DropdownMenuContent>
+            </DropdownMenu>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete the user
+                        record for <span className="font-semibold">{customer.full_name}</span>.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} disabled={isDeleting}>
+                        {isDeleting ? 'Deleting...' : 'Continue'}
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+      );
+    },
+  },
+];
+
