@@ -64,6 +64,7 @@ const formSchema = z.object({
   for_sale: z.boolean().default(false),
   is_breeding_stock: z.boolean().default(false),
   estimated_value: z.coerce.number().optional(),
+  sale_price: z.coerce.number().optional(),
 });
 
 type AnimalFormValues = z.infer<typeof formSchema>;
@@ -98,6 +99,8 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
     },
   });
 
+  const isForSale = form.watch('for_sale');
+
   useEffect(() => {
     if (animal) {
         form.reset(animal);
@@ -119,6 +122,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
             for_sale: false,
             is_breeding_stock: false,
             estimated_value: undefined,
+            sale_price: undefined,
         });
     }
   }, [animal, form, open]);
@@ -128,7 +132,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
         try {
             const animalData = {
                 ...values,
-                sale_price: values.for_sale ? (values.estimated_value || 0) * 1.1 : undefined,
+                sale_price: values.for_sale ? values.sale_price : undefined,
             };
 
             if (animal) {
@@ -440,23 +444,6 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
                 <div className="grid md:grid-cols-2 gap-6 pt-4">
                   <FormField
                     control={form.control}
-                    name="for_sale"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                        <div className="space-y-0.5">
-                          <FormLabel>List for Sale</FormLabel>
-                          <FormDescription>
-                            Make this animal available on the marketplace.
-                          </FormDescription>
-                        </div>
-                        <FormControl>
-                          <Switch checked={field.value} onCheckedChange={field.onChange} />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
                     name="is_breeding_stock"
                     render={({ field }) => (
                       <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
@@ -472,7 +459,40 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
                       </FormItem>
                     )}
                   />
+                    <FormField
+                    control={form.control}
+                    name="for_sale"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                        <div className="space-y-0.5">
+                          <FormLabel>List for Sale</FormLabel>
+                          <FormDescription>
+                            Make this animal available on the marketplace.
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
                 </div>
+                 {isForSale && (
+                    <FormField
+                        control={form.control}
+                        name="sale_price"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Sale Price (PKR)</FormLabel>
+                            <FormControl>
+                            <Input type="number" placeholder="Enter sale price" {...field} />
+                            </FormControl>
+                             <FormDescription>Set the price for the marketplace listing.</FormDescription>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                )}
               </div>
             </ScrollArea>
             <DialogFooter className="pt-6">
