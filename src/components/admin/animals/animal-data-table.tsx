@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
 import { AnimalFormDialog } from './animal-form-dialog';
-import type { Animal, AnimalWithOwner, Customer, WeightRecord } from '@/lib/types';
+import type { Animal, Customer, WeightRecord } from '@/lib/types';
 import { AnimalProgressModal } from '@/components/customer/animal-progress-modal';
 import { getWeightRecords } from '@/services/firestore';
 
@@ -36,7 +36,7 @@ interface DataTableProps<TData, TValue> {
   owners: Customer[];
 }
 
-export function AnimalDataTable<TData, TValue>({
+export function AnimalDataTable<TData extends Animal, TValue>({
   columns,
   data,
   owners
