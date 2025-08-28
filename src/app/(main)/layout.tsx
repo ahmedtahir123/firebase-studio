@@ -8,17 +8,19 @@ import { AppHeader } from '@/components/shared/app-header';
 import { useSearchParams } from 'next/navigation';
 import { MOCK_ADMIN_USER } from '@/lib/constants';
 import type { UserRole } from '@/lib/types';
+import type { Customer } from '@/lib/types';
 
 // This layout is shared by all authenticated routes.
 // It sets up the main sidebar navigation and content area.
 export default function MainAppLayout({ children }: { children: ReactNode }) {
     const searchParams = useSearchParams();
     const role = (searchParams.get('role') as UserRole) || MOCK_ADMIN_USER.role;
+    const farmerId = searchParams.get('farmerId');
     
   return (
     <SidebarProvider>
       <Sidebar>
-        <AppSidebar role={role} />
+        <AppSidebar role={role} farmerId={farmerId || undefined} />
       </Sidebar>
       <SidebarInset>
         <AppHeader />

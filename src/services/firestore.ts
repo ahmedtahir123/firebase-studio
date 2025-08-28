@@ -6,14 +6,16 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where, limit } from 'firebase/firestore';
 import type { Animal, AnimalWithOwner, Expense, Payment, PaymentWithNames, BreedingEvent, WeightRecord, Customer, Location, Breed, CustomerWithFarmer } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
+import { MOCK_ADMIN_USER } from '@/lib/constants';
 
 
 // Note: In a real app, you'd implement proper error handling and possibly pagination.
+const isSuperAdmin = (farmerId: string) => farmerId === MOCK_ADMIN_USER.id;
 
 // LOCATIONS
 export async function getLocations(farmerId: string): Promise<Location[]> {
     const locationsCol = collection(db, 'locations');
-    const q = query(locationsCol, where('farmer_id', '==', farmerId));
+    const q = isSuperAdmin(farmerId) ? locationsCol : query(locationsCol, where('farmer_id', '==', farmerId));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Location));
 }
@@ -34,7 +36,7 @@ export async function deleteLocation(locationId: string): Promise<void> {
 // BREEDS
 export async function getBreeds(farmerId: string): Promise<Breed[]> {
     const breedsCol = collection(db, 'breeds');
-    const q = query(breedsCol, where('farmer_id', '==', farmerId));
+    const q = isSuperAdmin(farmerId) ? breedsCol : query(breedsCol, where('farmer_id', '==', farmerId));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Breed));
 }
@@ -53,9 +55,10 @@ export async function deleteBreed(breedId: string): Promise<void> {
 }
 
 
-export async function getAnimals(): Promise<Animal[]> {
+export async function getAnimals(farmerId: string): Promise<Animal[]> {
   const animalsCol = collection(db, 'animals');
-  const animalSnapshot = await getDocs(animalsCol);
+  const q = isSuperAdmin(farmerId) ? animalsCol : query(animalsCol, where('farmer_id', '==', farmerId));
+  const animalSnapshot = await getDocs(q);
   const animalList = animalSnapshot.docs.map(doc => {
     const data = doc.data();
     // Serialize a top-level timestamp
@@ -67,10 +70,15 @@ export async function getAnimals(): Promise<Animal[]> {
   return animalList;
 }
 
-export async function getAnimalsWithOwners(): Promise<AnimalWithOwner[]> {
-    const [animals, customers, locations] = await Promise.all([getAnimals(), getCustomers(), getLocations('all')]); // Super admin gets all
+export async function getAnimalsWithOwners(farmerId: string): Promise<AnimalWithOwner[]> {
+    const [animals, customers] = await Promise.all([
+      getAnimals(farmerId), 
+      getCustomers(farmerId)
+    ]);
+    const allLocations = await getLocations(farmerId);
+    
     const customerMap = new Map(customers.map(c => [c.id, c.full_name]));
-    const locationMap = new Map(locations.map(l => [l.id, l.name]));
+    const locationMap = new Map(allLocations.map(l => [l.id, l.name]));
 
     return animals.map(animal => ({
         ...animal,
@@ -153,9 +161,10 @@ export async function getWeightRecordsForAnimals(animalIds: string[]): Promise<M
 }
 
 // Expenses
-export async function getExpenses(): Promise<Expense[]> {
+export async function getExpenses(farmerId: string): Promise<Expense[]> {
     const expensesCol = collection(db, 'expenses');
-    const expenseSnapshot = await getDocs(expensesCol);
+    const q = isSuperAdmin(farmerId) ? expensesCol : query(expensesCol, where('farmer_id', '==', farmerId));
+    const expenseSnapshot = await getDocs(q);
     const expenseList = expenseSnapshot.docs.map(doc => {
       const data = doc.data();
       const expense_date = data.expense_date instanceof Timestamp ? serializeFirestoreTimestamp(data.expense_date) : new Date().toISOString();
@@ -189,9 +198,10 @@ export async function getExpenses(): Promise<Expense[]> {
   }
 
 // Payments
-export async function getPayments(): Promise<Payment[]> {
+export async function getPayments(farmerId: string): Promise<Payment[]> {
     const paymentsCol = collection(db, 'payments');
-    const paymentSnapshot = await getDocs(paymentsCol);
+    const q = isSuperAdmin(farmerId) ? paymentsCol : query(paymentsCol, where('farmer_id', '==', farmerId));
+    const paymentSnapshot = await getDocs(q);
     const paymentList = paymentSnapshot.docs.map(doc => {
       const data = doc.data();
       const due_date = data.due_date instanceof Timestamp ? serializeFirestoreTimestamp(data.due_date) : new Date().toISOString();
@@ -201,11 +211,11 @@ export async function getPayments(): Promise<Payment[]> {
     return paymentList;
 }
 
-export async function getPaymentsWithNames(): Promise<PaymentWithNames[]> {
+export async function getPaymentsWithNames(farmerId: string): Promise<PaymentWithNames[]> {
     const [payments, animals, customers] = await Promise.all([
-        getPayments(),
-        getAnimals(),
-        getCustomers(),
+        getPayments(farmerId),
+        getAnimals(farmerId),
+        getCustomers(farmerId),
     ]);
 
     const animalMap = new Map(animals.map((a) => [a.id, a.name]));
@@ -248,9 +258,10 @@ export async function deletePayment(paymentId: string): Promise<void> {
 }
 
 // Breeding Events
-export async function getBreedingEvents(): Promise<BreedingEvent[]> {
+export async function getBreedingEvents(farmerId: string): Promise<BreedingEvent[]> {
     const eventsCol = collection(db, 'breeding_events');
-    const eventSnapshot = await getDocs(eventsCol);
+    const q = isSuperAdmin(farmerId) ? eventsCol : query(eventsCol, where('farmer_id', '==', farmerId));
+    const eventSnapshot = await getDocs(q);
     const eventList = eventSnapshot.docs.map(doc => {
       const data = doc.data();
       const event_date = data.event_date instanceof Timestamp ? serializeFirestoreTimestamp(data.event_date) : new Date().toISOString();
@@ -290,10 +301,11 @@ export async function deleteBreedingEvent(eventId: string): Promise<void> {
 }
 
 
-// Customers
-export async function getCustomers(): Promise<Customer[]> {
+// Customers/Users
+export async function getCustomers(farmerId: string): Promise<Customer[]> {
     const customersCol = collection(db, 'customers');
-    const customerSnapshot = await getDocs(customersCol);
+    const q = isSuperAdmin(farmerId) ? customersCol : query(customersCol, where('farmer_id', '==', farmerId));
+    const customerSnapshot = await getDocs(q);
     const customerList = customerSnapshot.docs.map(doc => {
       const data = doc.data();
       const created_date = data.created_date instanceof Timestamp ? serializeFirestoreTimestamp(data.created_date) : new Date().toISOString();
@@ -317,7 +329,7 @@ export async function getFarmers(): Promise<Customer[]> {
 export async function getCustomersOnly(farmerId: string): Promise<CustomerWithFarmer[]> {
     const customersCol = collection(db, 'customers');
     // For super admin, fetch all customers. For farmers, fetch only their own.
-    const q = farmerId === 'user-super-admin-01' 
+    const q = isSuperAdmin(farmerId) 
         ? query(customersCol, where('type', '==', 'customer'))
         : query(customersCol, where('type', '==', 'customer'), where('farmer_id', '==', farmerId));
 
@@ -328,9 +340,13 @@ export async function getCustomersOnly(farmerId: string): Promise<CustomerWithFa
         return { id: doc.id, ...data, created_date } as Customer;
     });
 
-    // To display farmer name, we need all farmers
+    // To display farmer name, we need all farmers, regardless of who is logged in.
     const farmers = await getFarmers();
     const farmerMap = new Map(farmers.map(f => [f.id, f.full_name]));
+
+    // Also add super admin to map for farm-owned animals
+    farmerMap.set(MOCK_ADMIN_USER.id, 'Farm Owned');
+
 
     return customerList.map(customer => ({
         ...customer,

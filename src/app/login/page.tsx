@@ -49,7 +49,8 @@ export default function LoginPage() {
           if (result.customer.role === 'customer') {
             router.push(`/my-animals?role=customer`);
           } else {
-             router.push(`/dashboard?role=${result.customer.role}`);
+             const farmerIdParam = result.customer.role === 'farmer' ? `&farmerId=${result.customer.id}` : '';
+             router.push(`/dashboard?role=${result.customer.role}${farmerIdParam}`);
           }
         } else {
           toast({

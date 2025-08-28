@@ -1,15 +1,21 @@
 
 import { PageHeader } from '@/components/shared/page-header';
-import { getPaymentsWithNames, getAnimals, getCustomers } from '@/services/firestore';
+import { getPaymentsWithNames, getAnimals, getCustomersOnly } from '@/services/firestore';
 import { PaymentsDataTable } from '@/components/admin/payments/payments-data-table';
 import { columns } from '@/components/admin/payments/columns';
-import type { PaymentWithNames } from '@/lib/types';
+import { MOCK_ADMIN_USER } from '@/lib/constants';
 
-export default async function PaymentsPage() {
+export default async function PaymentsPage({
+  searchParams,
+}: {
+  searchParams: { [key: string]: string | string[] | undefined };
+}) {
+  const farmerId = (searchParams?.farmerId as string) || MOCK_ADMIN_USER.id;
+
   const [paymentData, animals, customers] = await Promise.all([
-    getPaymentsWithNames(), 
-    getAnimals(),
-    getCustomers(),
+    getPaymentsWithNames(farmerId), 
+    getAnimals(farmerId),
+    getCustomersOnly(farmerId),
 ]);
 
   return (

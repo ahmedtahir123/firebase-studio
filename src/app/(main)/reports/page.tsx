@@ -5,15 +5,21 @@ import { Activity, DollarSign, TrendingUp, Users } from 'lucide-react';
 import { AnimalTypeDistributionChart } from '@/components/charts/animal-type-distribution-chart';
 import { FinancialSummaryChart } from '@/components/charts/financial-summary-chart';
 import { LivestockValueChart } from '@/components/charts/livestock-value-chart';
-import { ANIMAL_TYPES } from '@/lib/constants';
+import { ANIMAL_TYPES, MOCK_ADMIN_USER } from '@/lib/constants';
 import type { Animal, AnimalType } from '@/lib/types';
 import { subMonths, format, parseISO, startOfMonth } from 'date-fns';
 
-export default async function ReportsPage() {
+export default async function ReportsPage({
+  searchParams,
+}: {
+  searchParams: { [key: string]: string | string[] | undefined };
+}) {
+  const farmerId = (searchParams?.farmerId as string) || MOCK_ADMIN_USER.id;
+  
   const [animals, expenses, payments] = await Promise.all([
-    getAnimals(),
-    getExpenses(),
-    getPayments(),
+    getAnimals(farmerId),
+    getExpenses(farmerId),
+    getPayments(farmerId),
   ]);
 
   const totalAnimals = animals.length;

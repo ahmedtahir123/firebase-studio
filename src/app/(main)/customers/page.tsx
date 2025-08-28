@@ -5,9 +5,13 @@ import { CustomerDataTable } from '@/components/admin/customers/customer-data-ta
 import { columns } from '@/components/admin/customers/columns';
 import { MOCK_ADMIN_USER } from '@/lib/constants';
 
-export default async function CustomersPage() {
+export default async function CustomersPage({
+  searchParams,
+}: {
+  searchParams: { [key: string]: string | string[] | undefined };
+}) {
   // In a real app, this would come from the logged in user's session
-  const farmerId = MOCK_ADMIN_USER.id; 
+  const farmerId = (searchParams?.farmerId as string) || MOCK_ADMIN_USER.id; 
   const customers = await getCustomersOnly(farmerId);
   return (
     <div className="flex flex-col gap-6">

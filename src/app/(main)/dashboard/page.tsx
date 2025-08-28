@@ -2,7 +2,7 @@
 import {
   getAnimals,
   getPayments,
-  getCustomers,
+  getCustomersOnly,
   getPaymentsWithNames,
 } from '@/services/firestore';
 import {
@@ -30,14 +30,21 @@ import {
 } from '@/components/ui/table';
 import { PageHeader } from '@/components/shared/page-header';
 import type { PaymentWithNames } from '@/lib/types';
+import { MOCK_ADMIN_USER } from '@/lib/constants';
 
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: { [key: string]: string | string[] | undefined };
+}) {
+  const farmerId = (searchParams?.farmerId as string) || MOCK_ADMIN_USER.id;
+
   const [animals, payments, customers, paymentsWithNames] = await Promise.all([
-    getAnimals(), 
-    getPayments(),
-    getCustomers(),
-    getPaymentsWithNames(),
+    getAnimals(farmerId), 
+    getPayments(farmerId),
+    getCustomersOnly(farmerId),
+    getPaymentsWithNames(farmerId),
   ]);
 
   const totalAnimals = animals.length;
@@ -111,7 +118,7 @@ export default async function DashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold">{customers.length}</div>
             <p className="text-xs text-muted-foreground">
-              Farmers and Customers
+              Your active customers
             </p>
           </CardContent>
         </Card>

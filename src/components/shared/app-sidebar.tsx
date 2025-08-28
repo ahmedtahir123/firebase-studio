@@ -30,15 +30,20 @@ import {
 import Link from 'next/link';
 import type { UserRole } from '@/lib/types';
 
-export function AppSidebar({ role }: { role: UserRole }) {
+export function AppSidebar({ role, farmerId }: { role: UserRole, farmerId?: string }) {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
-  const userRole = role; 
+  
+  const queryParams = new URLSearchParams();
+  queryParams.set('role', role);
+  if (farmerId) {
+    queryParams.set('farmerId', farmerId);
+  }
 
   const renderAdminLinks = () => (
     <>
        <SidebarMenuItem>
-        <Link href="/farmers">
+        <Link href={`/farmers?${queryParams.toString()}`}>
           <SidebarMenuButton
             isActive={isActive('/farmers')}
             icon={<UserSquare />}
@@ -53,7 +58,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
   const renderFarmerLinks = () => (
     <>
       <SidebarMenuItem>
-        <Link href="/dashboard">
+        <Link href={`/dashboard?${queryParams.toString()}`}>
           <SidebarMenuButton
             isActive={isActive('/dashboard')}
             icon={<LayoutDashboard />}
@@ -63,7 +68,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
         </Link>
       </SidebarMenuItem>
       <SidebarMenuItem>
-        <Link href="/animals">
+        <Link href={`/animals?${queryParams.toString()}`}>
           <SidebarMenuButton
             isActive={isActive('/animals')}
             icon={<Box />}
@@ -73,7 +78,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
         </Link>
       </SidebarMenuItem>
        <SidebarMenuItem>
-        <Link href="/customers">
+        <Link href={`/customers?${queryParams.toString()}`}>
           <SidebarMenuButton
             isActive={isActive('/customers')}
             icon={<Users />}
@@ -83,7 +88,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
         </Link>
       </SidebarMenuItem>
       <SidebarMenuItem>
-        <Link href="/breeding">
+        <Link href={`/breeding?${queryParams.toString()}`}>
           <SidebarMenuButton
             isActive={isActive('/breeding')}
             icon={<Heart />}
@@ -93,7 +98,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
         </Link>
       </SidebarMenuItem>
       <SidebarMenuItem>
-        <Link href="/marketplace">
+        <Link href={`/marketplace?${queryParams.toString()}`}>
           <SidebarMenuButton
             isActive={isActive('/marketplace')}
             icon={<ShoppingCart />}
@@ -103,7 +108,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
         </Link>
       </SidebarMenuItem>
        <SidebarMenuItem>
-        <Link href="/locations">
+        <Link href={`/locations?${queryParams.toString()}`}>
           <SidebarMenuButton
             isActive={isActive('/locations')}
             icon={<MapPin />}
@@ -113,7 +118,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
         </Link>
       </SidebarMenuItem>
        <SidebarMenuItem>
-        <Link href="/breeds">
+        <Link href={`/breeds?${queryParams.toString()}`}>
           <SidebarMenuButton
             isActive={isActive('/breeds')}
             icon={<Dna />}
@@ -123,7 +128,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
         </Link>
       </SidebarMenuItem>
       <SidebarMenuItem>
-        <Link href="/payments">
+        <Link href={`/payments?${queryParams.toString()}`}>
           <SidebarMenuButton
             isActive={isActive('/payments')}
             icon={<Receipt />}
@@ -133,7 +138,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
         </Link>
       </SidebarMenuItem>
       <SidebarMenuItem>
-        <Link href="/expenses">
+        <Link href={`/expenses?${queryParams.toString()}`}>
           <SidebarMenuButton
             isActive={isActive('/expenses')}
             icon={<FileText />}
@@ -143,7 +148,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
         </Link>
       </SidebarMenuItem>
       <SidebarMenuItem>
-        <Link href="/reports">
+        <Link href={`/reports?${queryParams.toString()}`}>
           <SidebarMenuButton
             isActive={isActive('/reports')}
             icon={<AreaChart />}
@@ -158,7 +163,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
   const renderCustomerLinks = () => (
      <>
         <SidebarMenuItem>
-        <Link href="/my-animals?role=customer">
+        <Link href={`/my-animals?role=customer`}>
             <SidebarMenuButton
             isActive={isActive('/my-animals')}
             icon={<Box />}
@@ -168,7 +173,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
         </Link>
         </SidebarMenuItem>
         <SidebarMenuItem>
-        <Link href="/marketplace?role=customer">
+        <Link href={`/marketplace?role=customer`}>
             <SidebarMenuButton
             isActive={isActive('/marketplace')}
             icon={<ShoppingCart />}
@@ -191,9 +196,9 @@ export function AppSidebar({ role }: { role: UserRole }) {
 
       <SidebarContent className="p-2">
         <SidebarMenu>
-          { userRole === 'super_admin' && renderAdminLinks() }
-          { (userRole === 'super_admin' || userRole === 'farmer') && renderFarmerLinks() }
-          { userRole === 'customer' && renderCustomerLinks() }
+          { role === 'super_admin' && renderAdminLinks() }
+          { (role === 'super_admin' || role === 'farmer') && renderFarmerLinks() }
+          { role === 'customer' && renderCustomerLinks() }
         </SidebarMenu>
       </SidebarContent>
 
