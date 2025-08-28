@@ -46,7 +46,7 @@ export function AnimalProgressModal({
                 </CardHeader>
                 <CardContent className="text-sm space-y-2">
                     <p><strong className="font-semibold">Breed:</strong> <span className="capitalize">{animal.breed}</span></p>
-                    <p><strong className="font-semibold">Health:</strong> <Badge variant="outline" className="capitalize">{animal.health_status.replace('_', ' ')}</Badge></p>
+                    <div className="flex items-center gap-2"><strong className="font-semibold">Health:</strong> <Badge variant="outline" className="capitalize">{animal.health_status.replace('_', ' ')}</Badge></div>
                     <p><strong className="font-semibold">Location:</strong> {animal.location}</p>
                     <p><strong className="font-semibold">Vaccinations:</strong> {animal.vaccinations}</p>
                     <p><strong className="font-semibold">Feeding:</strong> {animal.feeding_notes}</p>
