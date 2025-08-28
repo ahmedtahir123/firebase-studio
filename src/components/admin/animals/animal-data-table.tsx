@@ -26,7 +26,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
 import { AnimalFormDialog } from './animal-form-dialog';
-import type { Animal, Customer } from '@/lib/types';
+import type { Animal, AnimalWithOwner, Customer, WeightRecord } from '@/lib/types';
+import { AnimalProgressModal } from '@/components/customer/animal-progress-modal';
+import { getWeightRecords } from '@/services/firestore';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -42,7 +44,9 @@ export function AnimalDataTable<TData, TValue>({
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [isFormOpen, setIsFormOpen] = React.useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = React.useState(false);
   const [selectedAnimal, setSelectedAnimal] = React.useState<Animal | undefined>(undefined);
+  const [weightRecords, setWeightRecords] = React.useState<WeightRecord[]>([]);
 
   const table = useReactTable({
     data,
@@ -61,16 +65,30 @@ export function AnimalDataTable<TData, TValue>({
         openEditDialog: (animal: Animal) => {
             setSelectedAnimal(animal);
             setIsFormOpen(true);
+        },
+        openViewDialog: async (animal: Animal) => {
+            const records = await getWeightRecords(animal.id);
+            setWeightRecords(records);
+            setSelectedAnimal(animal);
+            setIsViewModalOpen(true);
         }
     }
   });
   
-  const handleOpenChange = (open: boolean) => {
+  const handleFormOpenChange = (open: boolean) => {
     setIsFormOpen(open);
     if (!open) {
       setSelectedAnimal(undefined);
     }
   };
+
+  const handleViewModalOpenChange = (open: boolean) => {
+    setIsViewModalOpen(open);
+    if (!open) {
+      setSelectedAnimal(undefined);
+      setWeightRecords([]);
+    }
+  }
 
   return (
     <div>
@@ -156,7 +174,15 @@ export function AnimalDataTable<TData, TValue>({
           Next
         </Button>
       </div>
-      <AnimalFormDialog open={isFormOpen} onOpenChange={handleOpenChange} animal={selectedAnimal} owners={owners} />
+      <AnimalFormDialog open={isFormOpen} onOpenChange={handleFormOpenChange} animal={selectedAnimal} owners={owners} />
+      {selectedAnimal && (
+        <AnimalProgressModal 
+            isOpen={isViewModalOpen}
+            onClose={() => handleViewModalOpenChange(false)}
+            animal={selectedAnimal}
+            weightRecords={weightRecords}
+        />
+      )}
     </div>
   );
 }

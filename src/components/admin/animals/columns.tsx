@@ -34,7 +34,8 @@ import { useState } from 'react';
 // This type is used to add the openEditDialog function to the table meta
 declare module '@tanstack/react-table' {
     interface TableMeta<TData> {
-      openEditDialog: (data: TData) => void
+      openEditDialog: (data: TData) => void;
+      openViewDialog: (data: TData) => void;
     }
   }
 
@@ -164,7 +165,7 @@ export const columns: ColumnDef<AnimalWithOwner>[] = [
                 Copy animal ID
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>View details</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => table.options.meta?.openViewDialog(animal)}>View details</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(animal as Animal)}>
                     Edit animal
                 </DropdownMenuItem>

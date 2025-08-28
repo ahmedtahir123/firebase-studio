@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { Animal, WeightRecord } from '@/lib/types';
