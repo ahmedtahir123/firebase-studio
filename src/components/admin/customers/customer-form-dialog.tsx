@@ -129,7 +129,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
             }
 
             // Set main farm location from the first item in the locations array if it exists
-            if (values.locations && values.locations.length > 0) {
+            if (values.type === 'farmer' && values.locations && values.locations.length > 0) {
                 values.farm_location = values.locations[0].name;
             }
 
