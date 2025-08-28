@@ -26,23 +26,26 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
 import { CustomerFormDialog } from './customer-form-dialog';
-import type { Customer } from '@/lib/types';
+import type { Customer, UserRole } from '@/lib/types';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   farmerId: string;
+  role: UserRole;
 }
 
 export function CustomerDataTable<TData, TValue>({
   columns,
   data,
   farmerId,
+  role,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedCustomer, setSelectedCustomer] = React.useState<Customer | undefined>(undefined);
+  const isSuperAdmin = role === 'super_admin';
 
   const table = useReactTable({
     data,
@@ -61,7 +64,8 @@ export function CustomerDataTable<TData, TValue>({
         openEditDialog: (customer: Customer) => {
             setSelectedCustomer(customer);
             setIsFormOpen(true);
-        }
+        },
+        role,
     }
   });
   
@@ -83,10 +87,12 @@ export function CustomerDataTable<TData, TValue>({
           }
           className="max-w-sm"
         />
-        <Button onClick={() => setIsFormOpen(true)}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Customer
-        </Button>
+        {!isSuperAdmin && (
+          <Button onClick={() => setIsFormOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Customer
+          </Button>
+        )}
       </div>
       <div className="rounded-md border">
         <Table>

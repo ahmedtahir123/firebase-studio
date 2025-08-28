@@ -2,7 +2,7 @@
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import type { Customer, CustomerWithFarmer } from '@/lib/types';
+import type { Customer, CustomerWithFarmer, UserRole } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,7 +32,8 @@ import { Badge } from '@/components/ui/badge';
 // This type is used to add the openEditDialog function to the table meta
 declare module '@tanstack/react-table' {
     interface TableMeta<TData> {
-      openEditDialog: (data: TData) => void
+      openEditDialog: (data: TData) => void;
+      role?: UserRole;
     }
   }
 
@@ -61,6 +62,8 @@ export const columns: ColumnDef<CustomerWithFarmer>[] = [
       const { toast } = useToast();
       const router = useRouter();
       const [isDeleting, setIsDeleting] = useState(false);
+      const role = table.options.meta?.role;
+      const isSuperAdmin = role === 'super_admin';
 
       const handleDelete = async () => {
         setIsDeleting(true);
@@ -93,12 +96,19 @@ export const columns: ColumnDef<CustomerWithFarmer>[] = [
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(customer)}>
-                    Edit user
-                </DropdownMenuItem>
-                <AlertDialogTrigger asChild>
-                    <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete</DropdownMenuItem>
-                </AlertDialogTrigger>
+                {!isSuperAdmin && (
+                    <>
+                        <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(customer)}>
+                            Edit user
+                        </DropdownMenuItem>
+                        <AlertDialogTrigger asChild>
+                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete</DropdownMenuItem>
+                        </AlertDialogTrigger>
+                    </>
+                )}
+                 {isSuperAdmin && (
+                    <DropdownMenuItem disabled>No actions available</DropdownMenuItem>
+                )}
             </DropdownMenuContent>
             </DropdownMenu>
             <AlertDialogContent>
@@ -121,4 +131,3 @@ export const columns: ColumnDef<CustomerWithFarmer>[] = [
     },
   },
 ];
-
