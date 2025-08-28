@@ -89,16 +89,38 @@ export function AppSidebar({ role, farmerId, farmName }: { role: UserRole, farme
         </Link>
       </SidebarMenuItem>
       {role === 'farmer' && (
-        <SidebarMenuItem>
-          <Link href={`/breeding?${queryString}`}>
-            <SidebarMenuButton
-              isActive={isActive('/breeding')}
-              icon={<Heart />}
-            >
-              Breeding
-            </SidebarMenuButton>
-          </Link>
-        </SidebarMenuItem>
+        <>
+          <SidebarMenuItem>
+            <Link href={`/breeding?${queryString}`}>
+              <SidebarMenuButton
+                isActive={isActive('/breeding')}
+                icon={<Heart />}
+              >
+                Breeding
+              </SidebarMenuButton>
+            </Link>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <Link href={`/locations?${queryString}`}>
+              <SidebarMenuButton
+                isActive={isActive('/locations')}
+                icon={<MapPin />}
+              >
+                Locations
+              </SidebarMenuButton>
+            </Link>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <Link href={`/breeds?${queryString}`}>
+              <SidebarMenuButton
+                isActive={isActive('/breeds')}
+                icon={<Dna />}
+              >
+                Breeds
+              </SidebarMenuButton>
+            </Link>
+          </SidebarMenuItem>
+        </>
       )}
       <SidebarMenuItem>
         <Link href={`/marketplace?${queryString}`}>
@@ -107,26 +129,6 @@ export function AppSidebar({ role, farmerId, farmName }: { role: UserRole, farme
             icon={<ShoppingCart />}
           >
             Marketplace
-          </SidebarMenuButton>
-        </Link>
-      </SidebarMenuItem>
-       <SidebarMenuItem>
-        <Link href={`/locations?${queryString}`}>
-          <SidebarMenuButton
-            isActive={isActive('/locations')}
-            icon={<MapPin />}
-          >
-            Locations
-          </SidebarMenuButton>
-        </Link>
-      </SidebarMenuItem>
-       <SidebarMenuItem>
-        <Link href={`/breeds?${queryString}`}>
-          <SidebarMenuButton
-            isActive={isActive('/breeds')}
-            icon={<Dna />}
-          >
-            Breeds
           </SidebarMenuButton>
         </Link>
       </SidebarMenuItem>
