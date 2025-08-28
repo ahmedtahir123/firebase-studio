@@ -30,6 +30,7 @@ export interface Animal {
   current_weight: number;
   initial_weight: number;
   owner_id: string; 
+  owner_type: 'farmer' | 'customer';
   farmer_id: string; // To scope animal to a farmer
   location_id: string;
   health_status: HealthStatus;

@@ -69,26 +69,22 @@ export async function getAnimals(farmerId: string): Promise<Animal[]> {
 }
 
 export async function getAnimalsWithOwners(farmerId: string): Promise<AnimalWithOwner[]> {
-    const [animals, customers] = await Promise.all([
+    const [animals, customers, farmers] = await Promise.all([
       getAnimals(farmerId), 
-      getCustomers(farmerId)
+      getCustomers(farmerId),
+      getFarmers(),
     ]);
     const allLocations = await getLocations(farmerId);
     
-    const customerMap = new Map(customers.map(c => [c.id, c.full_name]));
+    const ownerMap = new Map();
+    customers.forEach(c => ownerMap.set(c.id, c.full_name));
+    farmers.forEach(f => ownerMap.set(f.id, f.farm_name || f.full_name));
+
     const locationMap = new Map(allLocations.map(l => [l.id, l.name]));
-
-    // Add farm name to customer map for farm-owned animals
-    const farmers = await getFarmers();
-    farmers.forEach(f => {
-        customerMap.set(f.id, f.farm_name || f.full_name);
-    })
-    customerMap.set(MOCK_ADMIN_USER.id, 'Farm Owned');
-
 
     return animals.map(animal => ({
         ...animal,
-        owner_name: customerMap.get(animal.owner_id) || 'Unknown Owner',
+        owner_name: ownerMap.get(animal.owner_id) || 'Unknown Owner',
         location_name: locationMap.get(animal.location_id) || 'N/A',
     }));
 }
@@ -310,7 +306,11 @@ export async function deleteBreedingEvent(eventId: string): Promise<void> {
 // Customers/Users
 export async function getCustomers(farmerId: string): Promise<Customer[]> {
     const customersCol = collection(db, 'customers');
-    const q = isSuperAdmin(farmerId) ? customersCol : query(customersCol, where('farmer_id', '==', farmerId));
+    // For super admin, we get ALL users. For a farmer, we only get their own customers.
+    const q = isSuperAdmin(farmerId) 
+      ? customersCol 
+      : query(customersCol, where('farmer_id', '==', farmerId));
+
     const customerSnapshot = await getDocs(q);
     const customerList = customerSnapshot.docs.map(doc => {
       const data = doc.data();

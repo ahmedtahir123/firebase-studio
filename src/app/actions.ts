@@ -3,7 +3,7 @@
 import { estimateAnimalValue } from '@/ai/flows/animal-valuation';
 import type { EstimateAnimalValueInput } from '@/ai/flows/animal-valuation';
 import { 
-    addAnimal, 
+    addAnimal as addAnimalToDb, 
     updateAnimal as updateAnimalInDb, 
     deleteAnimal as deleteAnimalFromDb, 
     addExpense, 
@@ -43,7 +43,7 @@ export async function getAnimalValuation(input: EstimateAnimalValueInput) {
 
 export async function addAnimalAction(animalData: Omit<Animal, 'id' | 'created_date' | 'updated_date'>) {
     try {
-        const docId = await addAnimal(animalData);
+        const docId = await addAnimalToDb(animalData);
         return docId;
     } catch (error) {
         console.error('Error adding animal to firestore:', error);

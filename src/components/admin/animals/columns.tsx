@@ -2,7 +2,7 @@
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import type { Animal, AnimalWithOwner } from '@/lib/types';
+import type { Animal, AnimalWithOwner, UserRole } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,6 +36,7 @@ declare module '@tanstack/react-table' {
     interface TableMeta<TData> {
       openEditDialog: (data: TData) => void;
       openViewDialog: (data: TData) => void;
+      role?: UserRole;
     }
   }
 
@@ -85,8 +86,9 @@ export const columns: ColumnDef<AnimalWithOwner>[] = [
     header: 'Owner',
     cell: ({ row }) => {
       const ownerName = row.original.owner_name;
+      const ownerType = row.original.owner_type;
       return (
-        <Badge variant="outline" className="capitalize">
+        <Badge variant={ownerType === 'farmer' ? 'secondary' : 'outline'} className="capitalize">
           {ownerName}
         </Badge>
       );
@@ -127,6 +129,9 @@ export const columns: ColumnDef<AnimalWithOwner>[] = [
       const { toast } = useToast();
       const router = useRouter();
       const [isDeleting, setIsDeleting] = useState(false);
+      const role = table.options.meta?.role;
+      const isSuperAdmin = role === 'super_admin';
+
 
       const handleDelete = async () => {
         setIsDeleting(true);
@@ -166,12 +171,16 @@ export const columns: ColumnDef<AnimalWithOwner>[] = [
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => table.options.meta?.openViewDialog(animal)}>View details</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(animal as Animal)}>
-                    Edit animal
-                </DropdownMenuItem>
-                <AlertDialogTrigger asChild>
-                    <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete</DropdownMenuItem>
-                </AlertDialogTrigger>
+                {!isSuperAdmin && (
+                    <>
+                    <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(animal as Animal)}>
+                        Edit animal
+                    </DropdownMenuItem>
+                    <AlertDialogTrigger asChild>
+                        <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete</DropdownMenuItem>
+                    </AlertDialogTrigger>
+                    </>
+                )}
             </DropdownMenuContent>
             </DropdownMenu>
             <AlertDialogContent>

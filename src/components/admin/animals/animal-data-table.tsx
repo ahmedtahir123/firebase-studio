@@ -25,7 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
 import { AnimalFormDialog } from './animal-form-dialog';
-import type { Animal, Breed, Customer, Location, WeightRecord } from '@/lib/types';
+import type { Animal, Breed, Customer, Location, UserRole, WeightRecord } from '@/lib/types';
 import { AnimalProgressModal } from '@/components/customer/animal-progress-modal';
 import { getWeightRecords } from '@/services/firestore';
 
@@ -36,6 +36,7 @@ interface DataTableProps<TData, TValue> {
   breeds: Breed[];
   locations: Location[];
   farmerId: string;
+  role: UserRole;
 }
 
 export function AnimalDataTable<TData extends Animal, TValue>({
@@ -44,7 +45,8 @@ export function AnimalDataTable<TData extends Animal, TValue>({
   owners,
   breeds,
   locations,
-  farmerId
+  farmerId,
+  role
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
@@ -52,6 +54,7 @@ export function AnimalDataTable<TData extends Animal, TValue>({
   const [isViewModalOpen, setIsViewModalOpen] = React.useState(false);
   const [selectedAnimal, setSelectedAnimal] = React.useState<Animal | undefined>(undefined);
   const [weightRecords, setWeightRecords] = React.useState<WeightRecord[]>([]);
+  const isSuperAdmin = role === 'super_admin';
 
   const table = useReactTable({
     data,
@@ -80,7 +83,8 @@ export function AnimalDataTable<TData extends Animal, TValue>({
             setWeightRecords(records);
             setSelectedAnimal(animal);
             setIsViewModalOpen(true);
-        }
+        },
+        role,
     }
   });
   
@@ -100,9 +104,12 @@ export function AnimalDataTable<TData extends Animal, TValue>({
   }
 
   // Find the current farmer to assign as a potential owner
-  const farmerAsOwner = owners.find(o => o.id === farmerId);
-  const allOwners = farmerAsOwner ? [...owners, farmerAsOwner] : owners;
-  const uniqueOwners = Array.from(new Map(allOwners.map(item => [item.id, item])).values());
+  const farmerAsOwner = owners.find(o => o.id === farmerId && o.type === 'farmer');
+  
+  // Combine all potential owners. For farmers, this will be their customers + themselves.
+  // For super admins, it's all customers and all farmers.
+  const allPotentialOwners = farmerAsOwner ? [...owners, farmerAsOwner] : owners;
+  const uniqueOwners = Array.from(new Map(allPotentialOwners.map(item => [item.id, item])).values());
 
 
   return (
@@ -116,10 +123,12 @@ export function AnimalDataTable<TData extends Animal, TValue>({
           }
           className="max-w-sm"
         />
-        <Button onClick={() => setIsFormOpen(true)}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Animal
-        </Button>
+        {!isSuperAdmin && (
+            <Button onClick={() => setIsFormOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Animal
+            </Button>
+        )}
       </div>
       <div className="rounded-md border">
         <Table>

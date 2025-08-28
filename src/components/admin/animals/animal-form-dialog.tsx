@@ -118,7 +118,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
             age_months: 12,
             current_weight: 100,
             initial_weight: 50,
-            owner_id: undefined,
+            owner_id: farmerId, // Default to the farmer being the owner
             health_status: 'good',
             gender: 'male',
             location_id: undefined,
@@ -131,13 +131,14 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
             sale_price: undefined,
         });
     }
-  }, [animal, form, open]);
+  }, [animal, form, open, farmerId]);
 
   async function onSubmit(values: AnimalFormValues) {
     startSubmittingTransition(async () => {
         try {
             const selectedBreed = breeds.find(b => b.id === values.breed_id);
             const selectedLocation = locations.find(l => l.id === values.location_id);
+            const selectedOwner = owners.find(o => o.id === values.owner_id);
             
             const animalData = {
                 ...values,
@@ -145,6 +146,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
                 breed: selectedBreed?.name || 'N/A',
                 location: selectedLocation?.name || 'N/A',
                 sale_price: values.for_sale ? values.sale_price : undefined,
+                owner_type: selectedOwner?.type,
             };
 
             if (animal) {
@@ -212,6 +214,13 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
       }
     });
   };
+
+  const getOwnerDisplayName = (owner: Customer) => {
+    if (owner.type === 'farmer') {
+      return `${owner.farm_name} (Farm)`;
+    }
+    return `${owner.full_name} (Customer)`;
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -380,7 +389,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {owners.map(owner => <SelectItem key={owner.id} value={owner.id}>{owner.full_name} ({owner.type})</SelectItem>)}
+                            {owners.map(owner => <SelectItem key={owner.id} value={owner.id}>{getOwnerDisplayName(owner)}</SelectItem>)}
                           </SelectContent>
                         </Select>
                         <FormMessage />
