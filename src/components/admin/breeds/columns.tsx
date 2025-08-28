@@ -1,9 +1,8 @@
 
-// This is a new file: src/components/admin/breeds/columns.tsx
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import type { Breed } from '@/lib/types';
+import type { Breed, UserRole } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,7 +31,8 @@ import { Badge } from '@/components/ui/badge';
 
 declare module '@tanstack/react-table' {
     interface TableMeta<TData> {
-      openEditDialog: (data: TData) => void
+      openEditDialog: (data: TData) => void;
+      role?: UserRole;
     }
 }
 
@@ -53,6 +53,8 @@ export const columns: ColumnDef<Breed>[] = [
       const { toast } = useToast();
       const router = useRouter();
       const [isDeleting, setIsDeleting] = useState(false);
+      const role = table.options.meta?.role;
+      const isSuperAdmin = role === 'super_admin';
 
       const handleDelete = async () => {
         setIsDeleting(true);
@@ -85,12 +87,19 @@ export const columns: ColumnDef<Breed>[] = [
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(breed)}>
-                    Edit breed
-                </DropdownMenuItem>
-                <AlertDialogTrigger asChild>
-                    <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete</DropdownMenuItem>
-                </AlertDialogTrigger>
+                {!isSuperAdmin && (
+                    <>
+                        <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(breed)}>
+                            Edit breed
+                        </DropdownMenuItem>
+                        <AlertDialogTrigger asChild>
+                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete</DropdownMenuItem>
+                        </AlertDialogTrigger>
+                    </>
+                )}
+                 {isSuperAdmin && (
+                    <DropdownMenuItem disabled>No actions available</DropdownMenuItem>
+                )}
             </DropdownMenuContent>
             </DropdownMenu>
             <AlertDialogContent>

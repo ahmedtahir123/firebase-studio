@@ -1,5 +1,4 @@
 
-// This is a new file: src/components/admin/locations/location-data-table.tsx
 'use client';
 
 import * as React from 'react';
@@ -27,23 +26,26 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
 import { LocationFormDialog } from './location-form-dialog';
-import type { Location } from '@/lib/types';
+import type { Location, UserRole } from '@/lib/types';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   farmerId: string;
+  role: UserRole;
 }
 
 export function LocationDataTable<TData, TValue>({
   columns,
   data,
   farmerId,
+  role,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedLocation, setSelectedLocation] = React.useState<Location | undefined>(undefined);
+  const isSuperAdmin = role === 'super_admin';
 
   const table = useReactTable({
     data,
@@ -62,7 +64,8 @@ export function LocationDataTable<TData, TValue>({
         openEditDialog: (location: Location) => {
             setSelectedLocation(location);
             setIsFormOpen(true);
-        }
+        },
+        role,
     }
   });
   
@@ -84,10 +87,12 @@ export function LocationDataTable<TData, TValue>({
           }
           className="max-w-sm"
         />
-        <Button onClick={() => setIsFormOpen(true)}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Location
-        </Button>
+        {!isSuperAdmin && (
+            <Button onClick={() => setIsFormOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Location
+            </Button>
+        )}
       </div>
       <div className="rounded-md border">
         <Table>

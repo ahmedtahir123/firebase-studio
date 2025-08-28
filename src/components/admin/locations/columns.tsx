@@ -1,9 +1,8 @@
 
-// This is a new file: src/components/admin/locations/columns.tsx
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import type { Location } from '@/lib/types';
+import type { Location, UserRole } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,7 +30,8 @@ import { AlertDialogTrigger } from '@radix-ui/react-alert-dialog';
 
 declare module '@tanstack/react-table' {
     interface TableMeta<TData> {
-      openEditDialog: (data: TData) => void
+      openEditDialog: (data: TData) => void;
+      role?: UserRole;
     }
 }
 
@@ -47,6 +47,8 @@ export const columns: ColumnDef<Location>[] = [
       const { toast } = useToast();
       const router = useRouter();
       const [isDeleting, setIsDeleting] = useState(false);
+      const role = table.options.meta?.role;
+      const isSuperAdmin = role === 'super_admin';
 
       const handleDelete = async () => {
         setIsDeleting(true);
@@ -79,12 +81,19 @@ export const columns: ColumnDef<Location>[] = [
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(location)}>
-                    Edit location
-                </DropdownMenuItem>
-                <AlertDialogTrigger asChild>
-                    <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete</DropdownMenuItem>
-                </AlertDialogTrigger>
+                {!isSuperAdmin && (
+                    <>
+                        <DropdownMenuItem onClick={() => table.options.meta?.openEditDialog(location)}>
+                            Edit location
+                        </DropdownMenuItem>
+                        <AlertDialogTrigger asChild>
+                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Delete</DropdownMenuItem>
+                        </AlertDialogTrigger>
+                    </>
+                )}
+                {isSuperAdmin && (
+                    <DropdownMenuItem disabled>No actions available</DropdownMenuItem>
+                )}
             </DropdownMenuContent>
             </DropdownMenu>
             <AlertDialogContent>

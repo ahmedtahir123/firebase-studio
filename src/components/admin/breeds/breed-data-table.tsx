@@ -1,5 +1,4 @@
 
-// This is a new file: src/components/admin/breeds/breed-data-table.tsx
 'use client';
 
 import * as React from 'react';
@@ -27,23 +26,26 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
 import { BreedFormDialog } from './breed-form-dialog';
-import type { Breed } from '@/lib/types';
+import type { Breed, UserRole } from '@/lib/types';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   farmerId: string;
+  role: UserRole;
 }
 
 export function BreedDataTable<TData, TValue>({
   columns,
   data,
-  farmerId
+  farmerId,
+  role,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedBreed, setSelectedBreed] = React.useState<Breed | undefined>(undefined);
+  const isSuperAdmin = role === 'super_admin';
 
   const table = useReactTable({
     data,
@@ -62,7 +64,8 @@ export function BreedDataTable<TData, TValue>({
         openEditDialog: (breed: Breed) => {
             setSelectedBreed(breed);
             setIsFormOpen(true);
-        }
+        },
+        role,
     }
   });
   
@@ -84,10 +87,12 @@ export function BreedDataTable<TData, TValue>({
           }
           className="max-w-sm"
         />
-        <Button onClick={() => setIsFormOpen(true)}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Breed
-        </Button>
+        {!isSuperAdmin && (
+            <Button onClick={() => setIsFormOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Breed
+            </Button>
+        )}
       </div>
       <div className="rounded-md border">
         <Table>
