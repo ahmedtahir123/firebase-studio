@@ -26,7 +26,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
-import { CustomerFormDialog } from '@/components/admin/customers/customer-form-dialog';
+import { FarmerFormDialog } from './farmer-form-dialog';
 import type { Customer } from '@/lib/types';
 
 interface DataTableProps<TData, TValue> {
@@ -155,14 +155,11 @@ export function FarmerDataTable<TData, TValue>({
           Next
         </Button>
       </div>
-      {/* Reusing the customer form dialog but setting a default type */}
-      <CustomerFormDialog 
+      <FarmerFormDialog 
         open={isFormOpen} 
         onOpenChange={handleOpenChange} 
-        customer={selectedFarmer} 
-        defaultUserType='farmer'
+        farmer={selectedFarmer}
       />
     </div>
   );
 }
-

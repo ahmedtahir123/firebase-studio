@@ -161,9 +161,7 @@ export function CustomerDataTable<TData, TValue>({
         onOpenChange={handleOpenChange} 
         customer={selectedCustomer} 
         farmerId={farmerId} 
-        defaultUserType='customer'
       />
     </div>
   );
 }
-
