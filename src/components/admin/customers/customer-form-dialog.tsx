@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -38,11 +39,22 @@ import { MOCK_ADMIN_USER } from '@/lib/constants';
 
 const USER_TYPES: UserType[] = ['customer', 'farmer'];
 
-const formSchema = z.object({
+// We need a conditional schema because password is required for new users, but not for existing ones.
+const createFormSchema = (isEditing: boolean) => z.object({
   full_name: z.string().min(2, 'Name is too short'),
   email: z.string().email('Invalid email address'),
   phone_number: z.string().min(1, 'Phone number is required'),
-  password: z.string().optional(),
+  password: z.string().optional().refine(val => {
+    // If we are editing, the password can be empty.
+    if (isEditing) {
+        // But if it's not empty, it must be >= 6 chars
+        return !val || val.length >= 6;
+    }
+    // If we are creating, it must exist and be >= 6 chars
+    return !!val && val.length >= 6;
+  }, {
+    message: 'Password must be at least 6 characters long.',
+  }),
   type: z.enum(USER_TYPES),
   farmer_id: z.string().optional(),
   farm_name: z.string().optional(),
@@ -58,7 +70,7 @@ const formSchema = z.object({
     path: ['farm_name'],
 });
 
-type CustomerFormValues = z.infer<typeof formSchema>;
+type CustomerFormValues = z.infer<ReturnType<typeof createFormSchema>>;
 
 interface CustomerFormDialogProps {
   open: boolean;
@@ -72,9 +84,10 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
   const [isSubmitting, startSubmittingTransition] = useTransition();
   const { toast } = useToast();
   const router = useRouter();
+  const isEditing = !!customer;
 
   const form = useForm<CustomerFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(createFormSchema(isEditing)),
     defaultValues: {
       full_name: '',
       email: '',
@@ -119,11 +132,6 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
   async function onSubmit(values: CustomerFormValues) {
     startSubmittingTransition(async () => {
         try {
-            if (!customer && (!values.password || values.password.length < 6)) {
-                toast({ variant: 'destructive', title: 'Password Required', description: 'Password must be at least 6 characters long for new users.' });
-                return;
-            }
-
             // If the logged-in user is a farmer, associate the new customer with them.
             if (farmerId && values.type === 'customer') {
                 values.farmer_id = farmerId;
@@ -304,7 +312,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder={customer ? "New password (optional)" : "••••••••"} />
+                      <Input type="password" placeholder={customer ? "New password (optional)" : "••••••••"} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -351,3 +359,5 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
     </Dialog>
   );
 }
+
+    
