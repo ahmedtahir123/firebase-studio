@@ -4,16 +4,34 @@ export type AnimalType = 'goat' | 'cow' | 'camel' | 'sheep';
 export type OwnershipType = 'farmer_owned' | 'customer_owned';
 export type HealthStatus = 'excellent' | 'good' | 'fair' | 'needs_attention';
 export type Gender = 'male' | 'female';
+export type UserRole = 'super_admin' | 'farmer' | 'customer';
+
+
+export interface Location {
+    id: string;
+    name: string;
+    farmer_id: string;
+}
+
+export interface Breed {
+    id: string;
+    name: string;
+    animal_type: AnimalType;
+    farmer_id: string;
+}
 
 export interface Animal {
   id: string;
   name: string;
   type: AnimalType;
-  breed: string;
+  breed: string; // This will now be a display name, the ID is stored in breed_id
+  breed_id: string;
   age_months: number;
   current_weight: number;
   initial_weight: number;
-  owner_id: string; // Changed from ownership_type and customer_name
+  owner_id: string; 
+  farmer_id: string; // To scope animal to a farmer
+  location_id: string;
   health_status: HealthStatus;
   vaccinations: string;
   current_photos: string[];
@@ -22,7 +40,7 @@ export interface Animal {
   monthly_cost?: number;
   for_sale: boolean;
   sale_price?: number;
-  location: string;
+  location: string; // This will now be a display name
   feeding_notes: string;
   is_breeding_stock: boolean;
   gender: Gender;
@@ -36,6 +54,7 @@ export interface Animal {
 
 export interface AnimalWithOwner extends Animal {
   owner_name: string;
+  location_name: string;
 }
 
 
@@ -54,7 +73,8 @@ export type PaymentStatus = 'pending' | 'paid' | 'overdue';
 export interface Payment {
   id: string;
   animal_id: string;
-  customer_id: string; // Changed from customer_name
+  customer_id: string; 
+  farmer_id: string;
   amount: number;
   payment_type: PaymentType;
   payment_status: PaymentStatus;
@@ -74,6 +94,7 @@ export interface BreedingEvent {
   id: string;
   male_animal_id: string;
   female_animal_id: string;
+  farmer_id: string;
   event_type: BreedingEventType;
   event_date: string;
   expected_due_date?: string;
@@ -91,6 +112,7 @@ export type ExpenseCategory = 'feed' | 'labour' | 'utilities' | 'medical_supplie
 
 export interface Expense {
   id: string;
+  farmer_id: string;
   category: ExpenseCategory;
   description: string;
   amount: number;
@@ -107,13 +129,14 @@ export interface Customer {
   phone_number: string;
   password?: string;
   type: UserType;
+  farmer_id?: string; // Link customer to a farmer
   created_date: string;
-  role: 'admin' | 'customer'; // Role for app access
+  role: UserRole; // Role for app access
 }
 
 export interface User {
   id: string;
   full_name: string;
   email: string;
-  role: 'admin' | 'customer';
+  role: UserRole;
 }

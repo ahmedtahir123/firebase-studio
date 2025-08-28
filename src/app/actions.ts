@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { estimateAnimalValue } from '@/ai/flows/animal-valuation';
@@ -21,10 +22,15 @@ import {
     deleteCustomer as deleteCustomerFromDb,
     getCustomerByEmail,
     getCustomerByPhone,
+    addLocation,
+    updateLocation as updateLocationInDb,
+    deleteLocation as deleteLocationFromDb,
+    addBreed,
+    updateBreed as updateBreedInDb,
+    deleteBreed as deleteBreedFromDb,
+
 } from '@/services/firestore';
-import type { Animal, Expense, Payment, BreedingEvent, Customer } from '@/lib/types';
-import type { z } from 'zod';
-import type { loginSchema } from './login/page';
+import type { Animal, Expense, Payment, BreedingEvent, Customer, Location, Breed } from '@/lib/types';
 
 
 export async function getAnimalValuation(input: EstimateAnimalValueInput) {
@@ -211,5 +217,61 @@ export async function loginAction(credentials: {email: string; password: string}
     } catch (error) {
         console.error('Error during login:', error);
         throw new Error('An error occurred during the login process.');
+    }
+}
+
+// Locations
+export async function addLocationAction(locationData: Omit<Location, 'id'>) {
+    try {
+        return await addLocation(locationData);
+    } catch (error) {
+        console.error('Error adding location:', error);
+        throw new Error('Failed to save location.');
+    }
+}
+
+export async function updateLocationAction(locationId: string, locationData: Partial<Omit<Location, 'id'>>) {
+    try {
+        await updateLocationInDb(locationId, locationData);
+    } catch (error) {
+        console.error('Error updating location:', error);
+        throw new Error('Failed to update location.');
+    }
+}
+
+export async function deleteLocationAction(locationId: string) {
+    try {
+        await deleteLocationFromDb(locationId);
+    } catch (error) {
+        console.error('Error deleting location:', error);
+        throw new Error('Failed to delete location.');
+    }
+}
+
+// Breeds
+export async function addBreedAction(breedData: Omit<Breed, 'id'>) {
+    try {
+        return await addBreed(breedData);
+    } catch (error) {
+        console.error('Error adding breed:', error);
+        throw new Error('Failed to save breed.');
+    }
+}
+
+export async function updateBreedAction(breedId: string, breedData: Partial<Omit<Breed, 'id'>>) {
+    try {
+        await updateBreedInDb(breedId, breedData);
+    } catch (error) {
+        console.error('Error updating breed:', error);
+        throw new Error('Failed to update breed.');
+    }
+}
+
+export async function deleteBreedAction(breedId: string) {
+    try {
+        await deleteBreedFromDb(breedId);
+    } catch (error) {
+        console.error('Error deleting breed:', error);
+        throw new Error('Failed to delete breed.');
     }
 }

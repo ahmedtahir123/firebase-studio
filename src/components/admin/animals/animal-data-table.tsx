@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -26,7 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
 import { AnimalFormDialog } from './animal-form-dialog';
-import type { Animal, Customer, WeightRecord } from '@/lib/types';
+import type { Animal, Breed, Customer, Location, WeightRecord } from '@/lib/types';
 import { AnimalProgressModal } from '@/components/customer/animal-progress-modal';
 import { getWeightRecords } from '@/services/firestore';
 
@@ -34,12 +35,18 @@ interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   owners: Customer[];
+  breeds: Breed[];
+  locations: Location[];
+  farmerId: string;
 }
 
 export function AnimalDataTable<TData extends Animal, TValue>({
   columns,
   data,
-  owners
+  owners,
+  breeds,
+  locations,
+  farmerId
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
@@ -174,7 +181,7 @@ export function AnimalDataTable<TData extends Animal, TValue>({
           Next
         </Button>
       </div>
-      <AnimalFormDialog open={isFormOpen} onOpenChange={handleFormOpenChange} animal={selectedAnimal} owners={owners} />
+      <AnimalFormDialog open={isFormOpen} onOpenChange={handleFormOpenChange} animal={selectedAnimal} owners={owners} breeds={breeds} locations={locations} farmerId={farmerId} />
       {selectedAnimal && (
         <AnimalProgressModal 
             isOpen={isViewModalOpen}

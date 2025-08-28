@@ -1,4 +1,4 @@
-import type { AnimalType, HealthStatus, OwnershipType, Gender, PaymentStatus, PaymentType, ExpenseCategory, BreedingEventType } from './types';
+import type { AnimalType, HealthStatus, OwnershipType, Gender, PaymentStatus, PaymentType, ExpenseCategory, BreedingEventType, UserRole } from './types';
 
 export const ANIMAL_TYPES: AnimalType[] = ['cow', 'goat', 'sheep', 'camel'];
 export const OWNERSHIP_TYPES: OwnershipType[] = ['farmer_owned', 'customer_owned'];
@@ -14,10 +14,10 @@ export const BREEDING_EVENT_TYPES: BreedingEventType[] = ['mating', 'pregnancy_c
 
 // Mock user for demonstration. In a real app, this would come from an auth provider.
 export const MOCK_ADMIN_USER = {
-  id: 'user-admin-01',
-  full_name: 'Farm Admin',
-  email: 'admin@baqramandi.com',
-  role: 'admin' as const,
+  id: 'user-super-admin-01',
+  full_name: 'Super Admin',
+  email: 'superadmin@baqramandi.com',
+  role: 'super_admin' as const,
 };
 
 export const MOCK_CUSTOMER_USER = {

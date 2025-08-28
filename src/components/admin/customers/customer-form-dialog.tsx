@@ -44,6 +44,7 @@ const formSchema = z.object({
   phone_number: z.string().min(1, 'Phone number is required'),
   password: z.string().min(6, 'Password must be at least 6 characters long'),
   type: z.enum(USER_TYPES),
+  farmer_id: z.string().optional(), // For customers, this will be set to the logged in farmer's ID
 });
 
 type CustomerFormValues = z.infer<typeof formSchema>;
@@ -52,9 +53,10 @@ interface CustomerFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   customer?: Customer;
+  farmerId?: string; // Logged in farmer's ID
 }
 
-export function CustomerFormDialog({ open, onOpenChange, customer }: CustomerFormDialogProps) {
+export function CustomerFormDialog({ open, onOpenChange, customer, farmerId }: CustomerFormDialogProps) {
   const [isSubmitting, startSubmittingTransition] = useTransition();
   const { toast } = useToast();
   const router = useRouter();
@@ -87,6 +89,11 @@ export function CustomerFormDialog({ open, onOpenChange, customer }: CustomerFor
   async function onSubmit(values: CustomerFormValues) {
     startSubmittingTransition(async () => {
         try {
+            // If the logged-in user is a farmer, associate the new customer with them.
+            if (farmerId && values.type === 'customer') {
+                values.farmer_id = farmerId;
+            }
+
             if (customer) {
                  await updateCustomerAction(customer.id, values);
                  toast({

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import {
@@ -22,6 +23,8 @@ import {
   LogOut,
   Settings,
   AreaChart,
+  MapPin,
+  Dna,
 } from 'lucide-react';
 import Link from 'next/link';
 import type { UserRole } from '@/lib/types';
@@ -30,6 +33,136 @@ export function AppSidebar({ role }: { role: UserRole }) {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
   const userRole = role; 
+
+  const renderFarmerLinks = () => (
+    <>
+      <SidebarMenuItem>
+        <Link href="/dashboard">
+          <SidebarMenuButton
+            isActive={isActive('/dashboard')}
+            icon={<LayoutDashboard />}
+          >
+            Dashboard
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+      <SidebarMenuItem>
+        <Link href="/animals">
+          <SidebarMenuButton
+            isActive={isActive('/animals')}
+            icon={<Box />}
+          >
+            My Animals
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+       <SidebarMenuItem>
+        <Link href="/customers">
+          <SidebarMenuButton
+            isActive={isActive('/customers')}
+            icon={<Users />}
+          >
+            Customers
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+      <SidebarMenuItem>
+        <Link href="/breeding">
+          <SidebarMenuButton
+            isActive={isActive('/breeding')}
+            icon={<Heart />}
+          >
+            Breeding
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+      <SidebarMenuItem>
+        <Link href="/marketplace">
+          <SidebarMenuButton
+            isActive={isActive('/marketplace')}
+            icon={<ShoppingCart />}
+          >
+            Marketplace
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+       <SidebarMenuItem>
+        <Link href="/locations">
+          <SidebarMenuButton
+            isActive={isActive('/locations')}
+            icon={<MapPin />}
+          >
+            Locations
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+       <SidebarMenuItem>
+        <Link href="/breeds">
+          <SidebarMenuButton
+            isActive={isActive('/breeds')}
+            icon={<Dna />}
+          >
+            Breeds
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+      <SidebarMenuItem>
+        <Link href="/payments">
+          <SidebarMenuButton
+            isActive={isActive('/payments')}
+            icon={<Receipt />}
+          >
+            Payments
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+      <SidebarMenuItem>
+        <Link href="/expenses">
+          <SidebarMenuButton
+            isActive={isActive('/expenses')}
+            icon={<FileText />}
+          >
+            Expenses
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+      <SidebarMenuItem>
+        <Link href="/reports">
+          <SidebarMenuButton
+            isActive={isActive('/reports')}
+            icon={<AreaChart />}
+          >
+            Reports
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+    </>
+  )
+
+  const renderCustomerLinks = () => (
+     <>
+        <SidebarMenuItem>
+        <Link href="/my-animals?role=customer">
+            <SidebarMenuButton
+            isActive={isActive('/my-animals')}
+            icon={<Box />}
+            >
+            My Animals
+            </SidebarMenuButton>
+        </Link>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+        <Link href="/marketplace?role=customer">
+            <SidebarMenuButton
+            isActive={isActive('/marketplace')}
+            icon={<ShoppingCart />}
+            >
+            Marketplace
+            </SidebarMenuButton>
+        </Link>
+        </SidebarMenuItem>
+    </>
+  )
 
   return (
     <>
@@ -42,113 +175,8 @@ export function AppSidebar({ role }: { role: UserRole }) {
 
       <SidebarContent className="p-2">
         <SidebarMenu>
-          {userRole === 'admin' ? (
-            <>
-              <SidebarMenuItem>
-                <Link href="/dashboard">
-                  <SidebarMenuButton
-                    isActive={isActive('/dashboard')}
-                    icon={<LayoutDashboard />}
-                  >
-                    Dashboard
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <Link href="/animals">
-                  <SidebarMenuButton
-                    isActive={isActive('/animals')}
-                    icon={<Box />}
-                  >
-                    My Animals
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-               <SidebarMenuItem>
-                <Link href="/customers">
-                  <SidebarMenuButton
-                    isActive={isActive('/customers')}
-                    icon={<Users />}
-                  >
-                    Customers
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <Link href="/breeding">
-                  <SidebarMenuButton
-                    isActive={isActive('/breeding')}
-                    icon={<Heart />}
-                  >
-                    Breeding
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <Link href="/marketplace">
-                  <SidebarMenuButton
-                    isActive={isActive('/marketplace')}
-                    icon={<ShoppingCart />}
-                  >
-                    Marketplace
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <Link href="/payments">
-                  <SidebarMenuButton
-                    isActive={isActive('/payments')}
-                    icon={<Receipt />}
-                  >
-                    Payments
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <Link href="/expenses">
-                  <SidebarMenuButton
-                    isActive={isActive('/expenses')}
-                    icon={<FileText />}
-                  >
-                    Expenses
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <Link href="/reports">
-                  <SidebarMenuButton
-                    isActive={isActive('/reports')}
-                    icon={<AreaChart />}
-                  >
-                    Reports
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-            </>
-          ) : (
-            <>
-              <SidebarMenuItem>
-                <Link href="/my-animals?role=customer">
-                  <SidebarMenuButton
-                    isActive={isActive('/my-animals')}
-                    icon={<Box />}
-                  >
-                    My Animals
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <Link href="/marketplace?role=customer">
-                  <SidebarMenuButton
-                    isActive={isActive('/marketplace')}
-                    icon={<ShoppingCart />}
-                  >
-                    Marketplace
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-            </>
-          )}
+          { (userRole === 'super_admin' || userRole === 'farmer') && renderFarmerLinks() }
+          { userRole === 'customer' && renderCustomerLinks() }
         </SidebarMenu>
       </SidebarContent>
 

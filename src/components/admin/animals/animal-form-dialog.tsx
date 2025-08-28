@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import {
@@ -45,19 +46,19 @@ import { Loader, WandSparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useRouter } from 'next/navigation';
-import type { Animal, Customer } from '@/lib/types';
+import type { Animal, Breed, Customer, Location } from '@/lib/types';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name is too short'),
   type: z.enum(ANIMAL_TYPES),
-  breed: z.string().min(2, 'Breed is required'),
+  breed_id: z.string().min(1, 'Breed is required'),
   age_months: z.coerce.number().int().positive('Age must be positive'),
   current_weight: z.coerce.number().positive('Weight must be positive'),
   initial_weight: z.coerce.number().positive('Weight must be positive'),
   owner_id: z.string().min(1, 'An owner is required.'),
   health_status: z.enum(HEALTH_STATUSES),
   gender: z.enum(GENDERS),
-  location: z.string().min(2, 'Location is required'),
+  location_id: z.string().min(1, 'Location is required'),
   vaccinations: z.string().optional(),
   feeding_notes: z.string().optional(),
   lineage_notes: z.string().optional(),
@@ -74,9 +75,12 @@ interface AnimalFormDialogProps {
   onOpenChange: (open: boolean) => void;
   animal?: Animal;
   owners: Customer[];
+  breeds: Breed[];
+  locations: Location[];
+  farmerId: string;
 }
 
-export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalFormDialogProps) {
+export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, locations, farmerId }: AnimalFormDialogProps) {
   const [isAiValuating, startAiValuationTransition] = useTransition();
   const [isSubmitting, startSubmittingTransition] = useTransition();
   const [aiReasoning, setAiReasoning] = useState('');
@@ -93,29 +97,31 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
       initial_weight: 50,
       health_status: 'good',
       gender: 'male',
-      location: '',
       for_sale: false,
       is_breeding_stock: false,
     },
   });
 
   const isForSale = form.watch('for_sale');
+  const animalType = form.watch('type');
+  
+  const filteredBreeds = breeds.filter(b => b.animal_type === animalType);
 
   useEffect(() => {
     if (animal) {
         form.reset(animal);
     } else {
         form.reset({
-             name: '',
+            name: '',
             type: 'cow',
-            breed: '',
+            breed_id: undefined,
             age_months: 12,
             current_weight: 100,
             initial_weight: 50,
             owner_id: undefined,
             health_status: 'good',
             gender: 'male',
-            location: '',
+            location_id: undefined,
             vaccinations: '',
             feeding_notes: '',
             lineage_notes: '',
@@ -130,8 +136,14 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
   async function onSubmit(values: AnimalFormValues) {
     startSubmittingTransition(async () => {
         try {
+            const selectedBreed = breeds.find(b => b.id === values.breed_id);
+            const selectedLocation = locations.find(l => l.id === values.location_id);
+            
             const animalData = {
                 ...values,
+                farmer_id: farmerId,
+                breed: selectedBreed?.name || 'N/A',
+                location: selectedLocation?.name || 'N/A',
                 sale_price: values.for_sale ? values.sale_price : undefined,
             };
 
@@ -148,7 +160,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
                     initial_photos: ['https://picsum.photos/seed/new-animal-initial/400/300'],
                     created_by: MOCK_ADMIN_USER.id, 
                 };
-                await addAnimalAction(fullAnimalData);
+                await addAnimalAction(fullAnimalData as any);
                 toast({
                     title: "Animal Saved!",
                     description: `${values.name} has been added to the system.`
@@ -167,7 +179,8 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
   }
 
   const handleAiValuation = () => {
-    const { breed, age_months, current_weight } = form.getValues();
+    const { breed_id, age_months, current_weight } = form.getValues();
+    const breed = breeds.find(b => b.id === breed_id);
     if (!breed || !age_months || !current_weight) {
       toast({
         variant: 'destructive',
@@ -179,7 +192,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
     startAiValuationTransition(async () => {
       try {
         const result = await getAnimalValuation({
-          breed,
+          breed: breed.name,
           ageMonths: age_months,
           weight: current_weight,
         });
@@ -213,8 +226,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <ScrollArea className="h-[60vh] pr-6">
               <div className="space-y-6">
-                <div className="grid md:grid-cols-2 gap-4">
-                  <FormField
+                 <FormField
                     control={form.control}
                     name="name"
                     render={({ field }) => (
@@ -227,21 +239,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
                       </FormItem>
                     )}
                   />
-                  <FormField
-                    control={form.control}
-                    name="breed"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Breed</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., Sahiwal" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className="grid md:grid-cols-3 gap-4">
+                <div className="grid md:grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
                     name="type"
@@ -262,6 +260,28 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
                       </FormItem>
                     )}
                   />
+                  <FormField
+                    control={form.control}
+                    name="breed_id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Breed</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value} disabled={!animalType}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a breed" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {filteredBreeds.map(breed => <SelectItem key={breed.id} value={breed.id}>{breed.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <div className="grid md:grid-cols-3 gap-4">
                   <FormField
                     control={form.control}
                     name="gender"
@@ -302,22 +322,22 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
                       </FormItem>
                     )}
                   />
+                   <FormField
+                    control={form.control}
+                    name="age_months"
+                    render={({ field }) => (
+                      <FormItem>
+                          <FormLabel>Age (months)</FormLabel>
+                          <FormControl>
+                          <Input type="number" placeholder="12" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
 
-                <div className="grid md:grid-cols-3 gap-4">
-                     <FormField
-                        control={form.control}
-                        name="age_months"
-                        render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Age (months)</FormLabel>
-                            <FormControl>
-                            <Input type="number" placeholder="12" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                        )}
-                    />
+                <div className="grid md:grid-cols-2 gap-4">
                     <FormField
                         control={form.control}
                         name="current_weight"
@@ -369,13 +389,20 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners }: AnimalF
                   />
                   <FormField
                     control={form.control}
-                    name="location"
+                    name="location_id"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Location on Farm</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., Barn A" {...field} />
-                        </FormControl>
+                         <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a location" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {locations.map(location => <SelectItem key={location.id} value={location.id}>{location.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}

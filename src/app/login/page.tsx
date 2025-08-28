@@ -45,12 +45,11 @@ export default function LoginPage() {
             title: 'Login Successful!',
             description: `Welcome back, ${result.customer?.full_name}!`,
           });
-          // In a real app, you'd store the session/token.
-          // For this demo, we pass the role and name via query params.
+          // Pass the role and name via query params.
           if (result.customer.role === 'customer') {
             router.push(`/my-animals?role=customer`);
           } else {
-             router.push(`/dashboard`);
+             router.push(`/dashboard?role=${result.customer.role}`);
           }
         } else {
           toast({
@@ -79,7 +78,7 @@ export default function LoginPage() {
       </Link>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">Customer Login</CardTitle>
+          <CardTitle className="text-2xl">Login</CardTitle>
           <CardDescription>Enter your email and password to access your portal.</CardDescription>
         </CardHeader>
         <CardContent>

@@ -1,13 +1,57 @@
 
+
 'use server';
 
 import { db } from '@/lib/firebase';
 import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where, limit } from 'firebase/firestore';
-import type { Animal, AnimalWithOwner, Expense, Payment, PaymentWithNames, BreedingEvent, WeightRecord, Customer } from '@/lib/types';
+import type { Animal, AnimalWithOwner, Expense, Payment, PaymentWithNames, BreedingEvent, WeightRecord, Customer, Location, Breed } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
 
 
 // Note: In a real app, you'd implement proper error handling and possibly pagination.
+
+// LOCATIONS
+export async function getLocations(farmerId: string): Promise<Location[]> {
+    const locationsCol = collection(db, 'locations');
+    const q = query(locationsCol, where('farmer_id', '==', farmerId));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Location));
+}
+
+export async function addLocation(locationData: Omit<Location, 'id'>): Promise<string> {
+    const docRef = await addDoc(collection(db, 'locations'), locationData);
+    return docRef.id;
+}
+
+export async function updateLocation(locationId: string, locationData: Partial<Omit<Location, 'id'>>): Promise<void> {
+    await setDoc(doc(db, 'locations', locationId), locationData, { merge: true });
+}
+
+export async function deleteLocation(locationId: string): Promise<void> {
+    await deleteDoc(doc(db, 'locations', locationId));
+}
+
+// BREEDS
+export async function getBreeds(farmerId: string): Promise<Breed[]> {
+    const breedsCol = collection(db, 'breeds');
+    const q = query(breedsCol, where('farmer_id', '==', farmerId));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Breed));
+}
+
+export async function addBreed(breedData: Omit<Breed, 'id'>): Promise<string> {
+    const docRef = await addDoc(collection(db, 'breeds'), breedData);
+    return docRef.id;
+}
+
+export async function updateBreed(breedId: string, breedData: Partial<Omit<Breed, 'id'>>): Promise<void> {
+    await setDoc(doc(db, 'breeds', breedId), breedData, { merge: true });
+}
+
+export async function deleteBreed(breedId: string): Promise<void> {
+    await deleteDoc(doc(db, 'breeds', breedId));
+}
+
 
 export async function getAnimals(): Promise<Animal[]> {
   const animalsCol = collection(db, 'animals');
@@ -24,12 +68,14 @@ export async function getAnimals(): Promise<Animal[]> {
 }
 
 export async function getAnimalsWithOwners(): Promise<AnimalWithOwner[]> {
-    const [animals, customers] = await Promise.all([getAnimals(), getCustomers()]);
+    const [animals, customers, locations] = await Promise.all([getAnimals(), getCustomers(), getLocations('all')]); // Super admin gets all
     const customerMap = new Map(customers.map(c => [c.id, c.full_name]));
+    const locationMap = new Map(locations.map(l => [l.id, l.name]));
 
     return animals.map(animal => ({
         ...animal,
         owner_name: customerMap.get(animal.owner_id) || 'Unknown Owner',
+        location_name: locationMap.get(animal.location_id) || 'N/A',
     }));
 }
 
@@ -97,6 +143,14 @@ export async function getWeightRecords(animalId: string): Promise<WeightRecord[]
     return recordList;
 }
 
+export async function getWeightRecordsForAnimals(animalIds: string[]): Promise<Map<string, WeightRecord[]>> {
+    const recordsMap = new Map<string, WeightRecord[]>();
+    for (const animalId of animalIds) {
+        const records = await getWeightRecords(animalId);
+        recordsMap.set(animalId, records);
+    }
+    return recordsMap;
+}
 
 // Expenses
 export async function getExpenses(): Promise<Expense[]> {
@@ -274,9 +328,15 @@ export async function getCustomerByPhone(phoneNumber: string): Promise<Customer 
   
 export async function addCustomer(customerData: Omit<Customer, 'id' | 'role' | 'created_date'>): Promise<string> {
     const customersCol = collection(db, 'customers');
+    
+    let role: 'farmer' | 'customer' = 'customer';
+    if(customerData.type === 'farmer'){
+        role = 'farmer'
+    }
+
     const docRef = await addDoc(customersCol, {
         ...customerData,
-        role: customerData.type === 'farmer' ? 'admin' : 'customer',
+        role: role,
         created_date: serverTimestamp(),
     });
     return docRef.id;
@@ -286,7 +346,7 @@ export async function updateCustomer(customerId: string, customerData: Partial<O
     const customerRef = doc(db, 'customers', customerId);
     const dataToUpdate: any = { ...customerData };
     if (customerData.type) {
-        dataToUpdate.role = customerData.type === 'farmer' ? 'admin' : 'customer';
+        dataToUpdate.role = customerData.type === 'farmer' ? 'farmer' : 'customer';
     }
     await setDoc(customerRef, dataToUpdate, { merge: true });
 }
