@@ -88,16 +88,18 @@ export function AppSidebar({ role, farmerId, farmName }: { role: UserRole, farme
           </SidebarMenuButton>
         </Link>
       </SidebarMenuItem>
-      <SidebarMenuItem>
-        <Link href={`/breeding?${queryString}`}>
-          <SidebarMenuButton
-            isActive={isActive('/breeding')}
-            icon={<Heart />}
-          >
-            Breeding
-          </SidebarMenuButton>
-        </Link>
-      </SidebarMenuItem>
+      {role === 'farmer' && (
+        <SidebarMenuItem>
+          <Link href={`/breeding?${queryString}`}>
+            <SidebarMenuButton
+              isActive={isActive('/breeding')}
+              icon={<Heart />}
+            >
+              Breeding
+            </SidebarMenuButton>
+          </Link>
+        </SidebarMenuItem>
+      )}
       <SidebarMenuItem>
         <Link href={`/marketplace?${queryString}`}>
           <SidebarMenuButton
