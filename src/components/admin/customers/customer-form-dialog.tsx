@@ -44,17 +44,7 @@ const createFormSchema = (isEditing: boolean) => z.object({
   full_name: z.string().min(2, 'Name is too short'),
   email: z.string().email('Invalid email address'),
   phone_number: z.string().min(1, 'Phone number is required'),
-  password: z.string().optional().refine(val => {
-    // If we are editing, the password can be empty.
-    if (isEditing) {
-        // But if it's not empty, it must be >= 6 chars
-        return !val || val.length >= 6;
-    }
-    // If we are creating, it must exist and be >= 6 chars
-    return !!val && val.length >= 6;
-  }, {
-    message: 'Password must be at least 6 characters long.',
-  }),
+  password: z.string().optional(),
   type: z.enum(USER_TYPES),
   farmer_id: z.string().optional(),
   farm_name: z.string().optional(),
@@ -68,6 +58,22 @@ const createFormSchema = (isEditing: boolean) => z.object({
 }, {
     message: 'Farm name is required for farmers.',
     path: ['farm_name'],
+}).refine(data => {
+    if (!isEditing && (!data.password || data.password.length < 6)) {
+      return false; // For new users, password is required and must be >= 6
+    }
+    return true;
+}, {
+    message: "Password must be at least 6 characters.",
+    path: ["password"],
+}).refine(data => {
+    if (isEditing && data.password && data.password.length > 0 && data.password.length < 6) {
+        return false; // For existing users, if password is provided, it must be >= 6
+    }
+    return true;
+}, {
+    message: "Password must be at least 6 characters.",
+    path: ["password"],
 });
 
 type CustomerFormValues = z.infer<ReturnType<typeof createFormSchema>>;
@@ -148,7 +154,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
             }
 
             if (customer) {
-                 const updateData = { ...values };
+                 const updateData: Partial<CustomerFormValues> = { ...values };
                  if (!updateData.password) {
                     delete updateData.password;
                  }
