@@ -71,10 +71,6 @@ export function AnimalDataTable<TData extends Animal, TValue>({
     },
     meta: {
         openEditDialog: (animal: Animal) => {
-            const animalOwner = owners.find(o => o.id === animal.owner_id);
-            if (animalOwner?.type === 'farmer') {
-              // For farmers, we might want to set the owner to the farmer themselves
-            }
             setSelectedAnimal(animal);
             setIsFormOpen(true);
         },
@@ -103,13 +99,8 @@ export function AnimalDataTable<TData extends Animal, TValue>({
     }
   }
 
-  // Find the current farmer to assign as a potential owner
-  const farmerAsOwner = owners.find(o => o.id === farmerId && o.type === 'farmer');
-  
-  // Combine all potential owners. For farmers, this will be their customers + themselves.
-  // For super admins, it's all customers and all farmers.
-  const allPotentialOwners = farmerAsOwner ? [...owners, farmerAsOwner] : owners;
-  const uniqueOwners = Array.from(new Map(allPotentialOwners.map(item => [item.id, item])).values());
+  // Ensure owners list is unique
+  const uniqueOwners = Array.from(new Map(owners.map(item => [item.id, item])).values());
 
 
   return (

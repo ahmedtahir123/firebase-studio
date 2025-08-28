@@ -1,7 +1,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where, limit } from 'firebase/firestore';
+import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where, limit, getDoc } from 'firebase/firestore';
 import type { Animal, AnimalWithOwner, Expense, Payment, PaymentWithNames, BreedingEvent, WeightRecord, Customer, Location, Breed, CustomerWithFarmer } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
 import { MOCK_ADMIN_USER } from '@/lib/constants';
@@ -319,6 +319,19 @@ export async function getCustomers(farmerId: string): Promise<Customer[]> {
     });
     return customerList;
 }
+
+export async function getFarmerById(farmerId: string): Promise<Customer | null> {
+    const farmerRef = doc(db, 'customers', farmerId);
+    const docSnap = await getDoc(farmerRef);
+
+    if (!docSnap.exists() || docSnap.data().type !== 'farmer') {
+        return null;
+    }
+    const data = docSnap.data();
+    const created_date = data.created_date instanceof Timestamp ? serializeFirestoreTimestamp(data.created_date) : new Date().toISOString();
+    return { id: docSnap.id, ...data, created_date } as Customer;
+}
+
 
 export async function getFarmers(): Promise<Customer[]> {
     const customersCol = collection(db, 'customers');
