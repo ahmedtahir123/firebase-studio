@@ -65,6 +65,7 @@ const formSchema = z.object({
   for_sale: z.boolean().default(false),
   is_breeding_stock: z.boolean().default(false),
   estimated_value: z.coerce.number().optional(),
+  monthly_cost: z.coerce.number().optional(),
   sale_price: z.coerce.number().optional(),
 });
 
@@ -128,6 +129,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
             for_sale: false,
             is_breeding_stock: false,
             estimated_value: undefined,
+            monthly_cost: undefined,
             sale_price: undefined,
         });
     }
@@ -417,36 +419,53 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
                     )}
                   />
                 </div>
-                 <FormField
-                    control={form.control}
-                    name="estimated_value"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Estimated Value (PKR)</FormLabel>
-                        <div className="flex gap-2">
-                          <FormControl>
-                            <Input type="number" placeholder="350000" {...field} />
-                          </FormControl>
-                          <Popover>
-                            <PopoverTrigger asChild>
-                                <Button type="button" variant="outline" onClick={handleAiValuation} disabled={isAiValuating} className="w-auto">
-                                {isAiValuating ? ( <Loader className="animate-spin" /> ) : <WandSparkles />}
-                                <span className="sr-only">Get AI Valuation</span>
-                                </Button>
-                            </PopoverTrigger>
-                            {aiReasoning && (
-                                <PopoverContent>
-                                    <p className="text-sm font-semibold">AI Valuation Reasoning:</p>
-                                    <p className="text-sm text-muted-foreground">{aiReasoning}</p>
-                                </PopoverContent>
-                            )}
-                          </Popover>
-                        </div>
-                        <FormDescription>Enter value or use AI estimate.</FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+
+                <div className="grid md:grid-cols-2 gap-4">
+                  <FormField
+                      control={form.control}
+                      name="estimated_value"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Estimated Value (PKR)</FormLabel>
+                          <div className="flex gap-2">
+                            <FormControl>
+                              <Input type="number" placeholder="350000" {...field} />
+                            </FormControl>
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                  <Button type="button" variant="outline" onClick={handleAiValuation} disabled={isAiValuating} className="w-auto">
+                                  {isAiValuating ? ( <Loader className="animate-spin" /> ) : <WandSparkles />}
+                                  <span className="sr-only">Get AI Valuation</span>
+                                  </Button>
+                              </PopoverTrigger>
+                              {aiReasoning && (
+                                  <PopoverContent>
+                                      <p className="text-sm font-semibold">AI Valuation Reasoning:</p>
+                                      <p className="text-sm text-muted-foreground">{aiReasoning}</p>
+                                  </PopoverContent>
+                              )}
+                            </Popover>
+                          </div>
+                          <FormDescription>Enter value or use AI estimate.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="monthly_cost"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Monthly Rearing Cost (PKR)</FormLabel>
+                            <FormControl>
+                            <Input type="number" placeholder="e.g., 15000" {...field} />
+                            </FormControl>
+                            <FormDescription>Estimated monthly upkeep cost.</FormDescription>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                </div>
 
                 <div className="space-y-4">
                     <FormField
