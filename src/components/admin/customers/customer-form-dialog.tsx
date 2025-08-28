@@ -46,28 +46,32 @@ const baseSchema = z.object({
     type: z.enum(USER_TYPES),
     farmer_id: z.string().optional(),
     farm_name: z.string().optional(),
-    farm_location: z.string().optional(), // Main location
     locations: z.array(z.object({ name: z.string().min(1, "Location name can't be empty.") })).optional(),
 });
 
-const createFormSchema = (isEditing: boolean) => {
-    return baseSchema.extend({
-        password: isEditing
-            ? z.string().min(6, { message: "Password must be at least 6 characters." }).optional().or(z.literal(''))
-            : z.string().min(6, { message: "Password must be at least 6 characters." }),
-    }).refine(data => {
-        if (data.type === 'farmer') {
-            return data.farm_name && data.farm_name.length >= 2;
-        }
-        return true;
-    }, {
-        message: 'Farm name is required for farmers and must be at least 2 characters.',
-        path: ['farm_name'],
-    });
-};
+// Separate schemas for creation and editing
+const createSchema = baseSchema.extend({
+    password: z.string().min(6, { message: "Password must be at least 6 characters." }),
+});
+
+const editSchema = baseSchema.extend({
+    password: z.string().min(6, { message: "Password must be at least 6 characters." }).optional().or(z.literal('')),
+});
 
 
-type CustomerFormValues = z.infer<ReturnType<typeof createFormSchema>>;
+const formSchema = (isEditing: boolean) => z.union([createSchema, editSchema]).refine(data => {
+    // Farm name is required for farmers
+    if (data.type === 'farmer') {
+        return data.farm_name && data.farm_name.length >= 2;
+    }
+    return true;
+}, {
+    message: 'Farm name is required for farmers and must be at least 2 characters.',
+    path: ['farm_name'],
+});
+
+
+type CustomerFormValues = z.infer<ReturnType<typeof formSchema>>;
 
 interface CustomerFormDialogProps {
   open: boolean;
@@ -84,7 +88,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
   const isEditing = !!customer;
 
   const form = useForm<CustomerFormValues>({
-    resolver: zodResolver(createFormSchema(isEditing)),
+    resolver: zodResolver(isEditing ? editSchema : createSchema),
     defaultValues: {
       full_name: '',
       email: '',
@@ -92,7 +96,6 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
       password: '',
       type: defaultUserType,
       farm_name: '',
-      farm_location: '',
       locations: [{ name: '' }],
     },
   });
@@ -141,7 +144,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
 
             // Set main farm location from the first item in the locations array if it exists
             if (values.type === 'farmer' && values.locations && values.locations.length > 0) {
-                values.farm_location = values.locations[0].name;
+                 values.farm_location = values.locations[0].name;
             }
 
             if (customer) {
@@ -356,5 +359,3 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
     </Dialog>
   );
 }
-
-    
