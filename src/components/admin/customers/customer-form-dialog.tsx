@@ -42,7 +42,7 @@ const formSchema = z.object({
   full_name: z.string().min(2, 'Name is too short'),
   email: z.string().email('Invalid email address'),
   phone_number: z.string().min(1, 'Phone number is required'),
-  password: z.string().min(6, 'Password must be at least 6 characters long'),
+  password: z.string().optional(),
   type: z.enum(USER_TYPES),
   farmer_id: z.string().optional(),
   farm_name: z.string().optional(),
@@ -99,6 +99,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
     if (customer) {
         form.reset({
             ...customer,
+            password: '', // Don't pre-fill password
             locations: [{name: customer.farm_location || ''}] // For edit, we just show the main location.
         });
     } else {
@@ -118,6 +119,11 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
   async function onSubmit(values: CustomerFormValues) {
     startSubmittingTransition(async () => {
         try {
+            if (!customer && (!values.password || values.password.length < 6)) {
+                toast({ variant: 'destructive', title: 'Password Required', description: 'Password must be at least 6 characters long for new users.' });
+                return;
+            }
+
             // If the logged-in user is a farmer, associate the new customer with them.
             if (farmerId && values.type === 'customer') {
                 values.farmer_id = farmerId;
@@ -134,19 +140,23 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
             }
 
             if (customer) {
-                 await updateCustomerAction(customer.id, values);
+                 const updateData = { ...values };
+                 if (!updateData.password) {
+                    delete updateData.password;
+                 }
+                 await updateCustomerAction(customer.id, updateData);
                  toast({
                     title: `${dialogTitle} Updated!`,
                     description: `${values.full_name}'s record has been updated.`
                 });
             } else {
-                const newUserId = await addCustomerAction(values);
+                const newUserId = await addCustomerAction(values as any);
                 if (values.type === 'farmer') {
                     // Make the farmer their own farmer_id for data scoping
                     await updateCustomerAction(newUserId, { farmer_id: newUserId });
                     
                     // Add all specified locations for the new farmer
-                    if (values.locations) {
+                    if (values.locations && values.locations.length > 0) {
                         for (const location of values.locations) {
                             if (location.name) { // Ensure we don't save empty locations
                                 await addLocationAction({ name: location.name, farmer_id: newUserId });
@@ -294,7 +304,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder={customer ? "********" : "••••••••"} disabled={!!customer} />
+                      <Input type="password" placeholder={customer ? "New password (optional)" : "••••••••"} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
