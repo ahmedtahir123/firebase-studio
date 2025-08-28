@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import {
@@ -30,7 +29,7 @@ import {
 import Link from 'next/link';
 import type { UserRole } from '@/lib/types';
 
-export function AppSidebar({ role, farmerId }: { role: UserRole, farmerId?: string }) {
+export function AppSidebar({ role, farmerId, farmName }: { role: UserRole, farmerId?: string, farmName?: string }) {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
   
@@ -38,6 +37,9 @@ export function AppSidebar({ role, farmerId }: { role: UserRole, farmerId?: stri
   queryParams.set('role', role);
   if (farmerId) {
     queryParams.set('farmerId', farmerId);
+  }
+  if (farmName) {
+    queryParams.set('farmName', farmName);
   }
   const queryString = queryParams.toString();
 
@@ -162,7 +164,7 @@ export function AppSidebar({ role, farmerId }: { role: UserRole, farmerId?: stri
   const customerLinks = (
      <>
         <SidebarMenuItem>
-        <Link href={`/my-animals?role=customer`}>
+        <Link href={`/my-animals?${queryString}`}>
             <SidebarMenuButton
             isActive={isActive('/my-animals')}
             icon={<Box />}
@@ -172,7 +174,7 @@ export function AppSidebar({ role, farmerId }: { role: UserRole, farmerId?: stri
         </Link>
         </SidebarMenuItem>
         <SidebarMenuItem>
-        <Link href={`/marketplace?role=customer`}>
+        <Link href={`/marketplace?${queryString}`}>
             <SidebarMenuButton
             isActive={isActive('/marketplace')}
             icon={<ShoppingCart />}
@@ -189,7 +191,7 @@ export function AppSidebar({ role, farmerId }: { role: UserRole, farmerId?: stri
       <SidebarHeader>
         <div className="flex items-center gap-2">
           <AppLogo className="w-8 h-8 text-primary" />
-          <span className="text-lg font-semibold">Baqra Mandi</span>
+          <span className="text-lg font-semibold truncate">{farmName || 'Baqra Mandi'}</span>
         </div>
       </SidebarHeader>
 

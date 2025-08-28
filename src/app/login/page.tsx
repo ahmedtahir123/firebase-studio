@@ -15,6 +15,7 @@ import { AppLogo } from '@/components/shared/icons';
 import Link from 'next/link';
 import { Loader } from 'lucide-react';
 import { loginAction } from '@/app/actions';
+import { getFarmers } from '@/services/firestore';
 
 const formSchema = z.object({
   email: z.string().email('Invalid email address.'),
@@ -45,12 +46,27 @@ export default function LoginPage() {
             title: 'Login Successful!',
             description: `Welcome back, ${result.customer?.full_name}!`,
           });
-          // Pass the role and name via query params.
-          if (result.customer.role === 'customer') {
-            router.push(`/my-animals?role=customer`);
-          } else {
-             const farmerIdParam = result.customer.role === 'farmer' ? `&farmerId=${result.customer.id}` : '';
-             router.push(`/dashboard?role=${result.customer.role}${farmerIdParam}`);
+          
+          const { role, id, farm_name, farmer_id } = result.customer;
+          const queryParams = new URLSearchParams();
+          queryParams.set('role', role);
+
+          if (role === 'farmer') {
+            queryParams.set('farmerId', id);
+            queryParams.set('farmName', farm_name || 'My Farm');
+            router.push(`/dashboard?${queryParams.toString()}`);
+          } else if (role === 'customer') {
+             if (farmer_id) {
+                // If customer has a farmer, we need to find that farmer's name.
+                const allFarmers = await getFarmers();
+                const myFarmer = allFarmers.find(f => f.id === farmer_id);
+                if (myFarmer) {
+                    queryParams.set('farmName', myFarmer.farm_name || 'Baqra Mandi');
+                }
+             }
+            router.push(`/my-animals?${queryParams.toString()}`);
+          } else { // super_admin
+             router.push(`/dashboard?${queryParams.toString()}`);
           }
         } else {
           toast({
