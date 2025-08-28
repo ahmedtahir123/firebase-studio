@@ -3,7 +3,7 @@
 import { AnimalDataTable } from '@/components/admin/animals/animal-data-table';
 import { columns } from '@/components/admin/animals/columns';
 import { PageHeader } from '@/components/shared/page-header';
-import { getAnimalsWithOwners, getCustomersOnly, getBreeds, getLocations, getFarmerById } from '@/services/firestore';
+import { getAnimalsWithOwners, getCustomersOnly, getBreeds, getLocations, getFarmerById, getFarmers } from '@/services/firestore';
 import { MOCK_ADMIN_USER } from '@/lib/constants';
 import type { UserRole, Customer } from '@/lib/types';
 
@@ -17,18 +17,18 @@ export default async function AnimalsPage({
   const role = (searchParams?.role as UserRole) || MOCK_ADMIN_USER.role;
   const isSuperAdmin = role === 'super_admin';
 
-  const [animals, customers, breeds, locations] = await Promise.all([
+  const [animals, customers, breeds, locations, allFarmers] = await Promise.all([
     getAnimalsWithOwners(farmerId), 
     getCustomersOnly(farmerId), 
     getBreeds(farmerId),
     getLocations(farmerId),
+    isSuperAdmin ? getFarmers() : Promise.resolve([]),
   ]);
 
   let allOwners: Customer[] = [...customers];
   
   if (isSuperAdmin) {
     // If super admin, we need all farmers to be potential owners
-    const { getFarmers } = await import('@/services/firestore');
     const farmers = await getFarmers();
     allOwners = [...allOwners, ...farmers];
   } else {
@@ -54,6 +54,7 @@ export default async function AnimalsPage({
         locations={locations} 
         farmerId={farmerId}
         role={role}
+        farmers={allFarmers}
       />
     </div>
   );

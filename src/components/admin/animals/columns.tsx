@@ -65,6 +65,12 @@ export const columns: ColumnDef<AnimalWithOwner>[] = [
         </div>
       );
     },
+    filterFn: (row, id, value) => {
+        const name = row.getValue('name') as string;
+        const breed = row.original.breed;
+        const searchTerm = value.toLowerCase();
+        return name.toLowerCase().includes(searchTerm) || breed.toLowerCase().includes(searchTerm);
+      },
   },
   {
     accessorKey: 'type',
@@ -121,6 +127,12 @@ export const columns: ColumnDef<AnimalWithOwner>[] = [
         currency: 'PKR',
         maximumFractionDigits: 0,
       }).format(row.original.estimated_value),
+  },
+  {
+    accessorKey: 'farmer_id',
+    header: 'Farmer ID',
+    cell: ({ row }) => row.original.farmer_id,
+    enableHiding: true, // Hide this column from the UI
   },
   {
     id: 'actions',

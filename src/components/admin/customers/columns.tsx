@@ -56,6 +56,11 @@ export const columns: ColumnDef<CustomerWithFarmer>[] = [
     cell: ({ row }) => <Badge variant="outline">{row.original.farmer_name}</Badge>
   },
   {
+    accessorKey: 'farmer_id',
+    header: 'Farmer ID',
+    enableHiding: true, // Hide this column from the UI
+  },
+  {
     id: 'actions',
     cell: function Cell({ row, table }) {
       const customer = row.original;

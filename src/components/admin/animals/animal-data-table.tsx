@@ -28,6 +28,7 @@ import { AnimalFormDialog } from './animal-form-dialog';
 import type { Animal, Breed, Customer, Location, UserRole, WeightRecord } from '@/lib/types';
 import { AnimalProgressModal } from '@/components/customer/animal-progress-modal';
 import { getWeightRecords } from '@/services/firestore';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -37,6 +38,7 @@ interface DataTableProps<TData, TValue> {
   locations: Location[];
   farmerId: string;
   role: UserRole;
+  farmers: Customer[];
 }
 
 export function AnimalDataTable<TData extends Animal, TValue>({
@@ -46,7 +48,8 @@ export function AnimalDataTable<TData extends Animal, TValue>({
   breeds,
   locations,
   farmerId,
-  role
+  role,
+  farmers,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
@@ -105,15 +108,38 @@ export function AnimalDataTable<TData extends Animal, TValue>({
 
   return (
     <div>
-      <div className="flex items-center justify-between py-4">
-        <Input
-          placeholder="Filter by name or breed..."
-          value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
-          onChange={(event) =>
-            table.getColumn('name')?.setFilterValue(event.target.value)
-          }
-          className="max-w-sm"
-        />
+      <div className="flex items-center justify-between py-4 gap-4">
+        <div className="flex items-center gap-2 flex-1">
+            <Input
+            placeholder="Filter by name or breed..."
+            value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
+            onChange={(event) =>
+                table.getColumn('name')?.setFilterValue(event.target.value)
+            }
+            className="max-w-xs"
+            />
+             {isSuperAdmin && farmers.length > 0 && (
+                <Select
+                    value={(table.getColumn('farmer_id')?.getFilterValue() as string) ?? 'all'}
+                    onValueChange={(value) => {
+                        const filterValue = value === 'all' ? null : value;
+                        table.getColumn('farmer_id')?.setFilterValue(filterValue);
+                    }}
+                >
+                    <SelectTrigger className="w-[200px]">
+                        <SelectValue placeholder="Filter by Farmer" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Farmers</SelectItem>
+                        {farmers.map((farmer) => (
+                            <SelectItem key={farmer.id} value={farmer.id}>
+                                {farmer.farm_name || farmer.full_name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            )}
+        </div>
         {!isSuperAdmin && (
             <Button onClick={() => setIsFormOpen(true)}>
             <PlusCircle className="mr-2 h-4 w-4" />

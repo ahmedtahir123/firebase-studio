@@ -27,12 +27,15 @@ import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
 import { CustomerFormDialog } from './customer-form-dialog';
 import type { Customer, UserRole } from '@/lib/types';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   farmerId: string;
   role: UserRole;
+  farmers: Customer[];
 }
 
 export function CustomerDataTable<TData, TValue>({
@@ -40,6 +43,7 @@ export function CustomerDataTable<TData, TValue>({
   data,
   farmerId,
   role,
+  farmers,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
@@ -78,15 +82,38 @@ export function CustomerDataTable<TData, TValue>({
 
   return (
     <div>
-      <div className="flex items-center justify-between py-4">
-        <Input
-          placeholder="Filter by name..."
-          value={(table.getColumn('full_name')?.getFilterValue() as string) ?? ''}
-          onChange={(event) =>
-            table.getColumn('full_name')?.setFilterValue(event.target.value)
-          }
-          className="max-w-sm"
-        />
+      <div className="flex items-center justify-between py-4 gap-4">
+        <div className="flex items-center gap-2 flex-1">
+            <Input
+            placeholder="Filter by name..."
+            value={(table.getColumn('full_name')?.getFilterValue() as string) ?? ''}
+            onChange={(event) =>
+                table.getColumn('full_name')?.setFilterValue(event.target.value)
+            }
+            className="max-w-xs"
+            />
+             {isSuperAdmin && farmers.length > 0 && (
+                <Select
+                    value={(table.getColumn('farmer_id')?.getFilterValue() as string) ?? 'all'}
+                    onValueChange={(value) => {
+                        const filterValue = value === 'all' ? null : value;
+                        table.getColumn('farmer_id')?.setFilterValue(filterValue);
+                    }}
+                >
+                    <SelectTrigger className="w-[200px]">
+                        <SelectValue placeholder="Filter by Farmer" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Farmers</SelectItem>
+                        {farmers.map((farmer) => (
+                            <SelectItem key={farmer.id} value={farmer.id}>
+                                {farmer.farm_name || farmer.full_name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            )}
+        </div>
         {!isSuperAdmin && (
           <Button onClick={() => setIsFormOpen(true)}>
             <PlusCircle className="mr-2 h-4 w-4" />
