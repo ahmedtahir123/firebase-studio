@@ -26,11 +26,11 @@ import {
     SelectValue,
   } from '@/components/ui/select';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useFieldArray, useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { addCustomerAction, updateCustomerAction } from '@/app/actions';
+import { addCustomerAction, updateCustomerAction, addLocationAction } from '@/app/actions';
 import { useTransition, useEffect } from 'react';
-import { Loader } from 'lucide-react';
+import { Loader, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import type { Customer, UserType } from '@/lib/types';
@@ -46,7 +46,8 @@ const formSchema = z.object({
   type: z.enum(USER_TYPES),
   farmer_id: z.string().optional(),
   farm_name: z.string().optional(),
-  farm_location: z.string().optional(),
+  farm_location: z.string().optional(), // Main location
+  locations: z.array(z.object({ name: z.string().min(1, "Location name can't be empty.") })).optional(),
 }).refine(data => {
     if (data.type === 'farmer' && (!data.farm_name || data.farm_name.length < 2)) {
         return false;
@@ -82,7 +83,13 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
       type: defaultUserType,
       farm_name: '',
       farm_location: '',
+      locations: [{ name: '' }],
     },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "locations"
   });
 
   const dialogTitle = form.watch('type') === 'farmer' ? 'Farmer' : 'User';
@@ -90,7 +97,10 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
 
   useEffect(() => {
     if (customer) {
-        form.reset(customer);
+        form.reset({
+            ...customer,
+            locations: [{name: customer.farm_location || ''}] // For edit, we just show the main location.
+        });
     } else {
         form.reset({
             full_name: '',
@@ -100,6 +110,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
             type: defaultUserType,
             farm_name: '',
             farm_location: '',
+            locations: [{ name: '' }],
         });
     }
   }, [customer, form, open, defaultUserType]);
@@ -117,6 +128,10 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
                 values.farmer_id = MOCK_ADMIN_USER.id;
             }
 
+            // Set main farm location from the first item in the locations array if it exists
+            if (values.locations && values.locations.length > 0) {
+                values.farm_location = values.locations[0].name;
+            }
 
             if (customer) {
                  await updateCustomerAction(customer.id, values);
@@ -129,6 +144,15 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
                 if (values.type === 'farmer') {
                     // Make the farmer their own farmer_id for data scoping
                     await updateCustomerAction(newUserId, { farmer_id: newUserId });
+                    
+                    // Add all specified locations for the new farmer
+                    if (values.locations) {
+                        for (const location of values.locations) {
+                            if (location.name) { // Ensure we don't save empty locations
+                                await addLocationAction({ name: location.name, farmer_id: newUserId });
+                            }
+                        }
+                    }
                 }
 
                 toast({
@@ -177,7 +201,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
                 )}
               />
                {userType === 'farmer' && (
-                <div className="grid grid-cols-2 gap-4">
+                 <>
                     <FormField
                         control={form.control}
                         name="farm_name"
@@ -191,20 +215,48 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
                         </FormItem>
                         )}
                     />
-                    <FormField
-                        control={form.control}
-                        name="farm_location"
-                        render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Farm Location</FormLabel>
-                            <FormControl>
-                            <Input placeholder="e.g., Lahore, Pakistan" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                        )}
-                    />
-                </div>
+                     <div>
+                        <FormLabel>Farm Locations</FormLabel>
+                        <div className="space-y-2 pt-2">
+                        {fields.map((field, index) => (
+                            <FormField
+                            key={field.id}
+                            control={form.control}
+                            name={`locations.${index}.name`}
+                            render={({ field }) => (
+                                <FormItem>
+                                <div className="flex items-center gap-2">
+                                    <FormControl>
+                                        <Input {...field} placeholder={`e.g., Barn ${index + 1}`} />
+                                    </FormControl>
+                                    {fields.length > 1 && (
+                                        <Button
+                                            type="button"
+                                            variant="destructive"
+                                            size="icon"
+                                            onClick={() => remove(index)}
+                                        >
+                                            <X className="h-4 w-4" />
+                                        </Button>
+                                    )}
+                                </div>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                        ))}
+                        </div>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="mt-2"
+                            onClick={() => append({ name: "" })}
+                        >
+                            Add Location
+                        </Button>
+                    </div>
+                 </>
                )}
               <div className="grid grid-cols-2 gap-4">
               <FormField
@@ -214,7 +266,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
                   <FormItem>
                     <FormLabel>Email Address</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="e.g., sadiq@example.com" {...field} />
+                      <Input type="email" placeholder="e.g., sadiq@example.com" {...field} disabled={!!customer}/>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -242,7 +294,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
+                      <Input type="password" placeholder={customer ? "********" : "••••••••"} disabled={!!customer} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -256,11 +308,10 @@ export function CustomerFormDialog({ open, onOpenChange, customer, farmerId, def
                     <FormLabel>User Type</FormLabel>
                     <Select onValueChange={(value) => {
                         field.onChange(value);
-                        // Disable farmerId if the type is farmer
                         if (value === 'farmer') {
                             form.setValue('farmer_id', undefined);
                         }
-                    }} value={field.value} disabled={!!customer && customer.type !== form.getValues('type')}>
+                    }} value={field.value} disabled={!!customer}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select user type" />

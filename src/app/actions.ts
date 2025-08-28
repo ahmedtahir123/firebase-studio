@@ -158,6 +158,10 @@ export async function deleteBreedingEventAction(eventId: string) {
 
 export async function addCustomerAction(customerData: Omit<Customer, 'id' | 'role' | 'created_date'>): Promise<string> {
     try {
+        if (!customerData.password) {
+            throw new Error('Password is required for new users.');
+        }
+
         const existingEmail = await getCustomerByEmail(customerData.email);
         if (existingEmail) {
             throw new Error('A user with this email already exists.');
@@ -181,7 +185,6 @@ export async function addCustomerAction(customerData: Omit<Customer, 'id' | 'rol
 
 export async function updateCustomerAction(customerId: string, customerData: Partial<Omit<Customer, 'id'>>) {
     try {
-        // Optional: Add similar uniqueness checks here if email/phone can be updated
         await updateCustomerInDb(customerId, customerData);
     } catch (error) {
         console.error('Error updating customer in firestore:', error);
@@ -200,7 +203,7 @@ export async function deleteCustomerAction(customerId: string) {
 
 // NOTE: This is a simplified login for demonstration. 
 // In a production app, use Firebase Authentication for secure password handling.
-export async function loginAction(credentials: {email: string; password: string}): Promise<{success: boolean; message: string; customer?: Customer}> {
+export async function loginAction(credentials: {email: string; password: string;}): Promise<{success: boolean; message: string; customer?: Customer}> {
     try {
         const customer = await getCustomerByEmail(credentials.email);
         if (!customer) {
