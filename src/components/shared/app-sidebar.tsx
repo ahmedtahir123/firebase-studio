@@ -196,8 +196,13 @@ export function AppSidebar({ role, farmerId }: { role: UserRole, farmerId?: stri
 
       <SidebarContent className="p-2">
         <SidebarMenu>
-          { role === 'super_admin' && renderAdminLinks() }
-          { (role === 'super_admin' || role === 'farmer') && renderFarmerLinks() }
+          { role === 'super_admin' && (
+            <>
+                {renderAdminLinks()}
+                {renderFarmerLinks()}
+            </>
+          )}
+          { role === 'farmer' && renderFarmerLinks() }
           { role === 'customer' && renderCustomerLinks() }
         </SidebarMenu>
       </SidebarContent>
