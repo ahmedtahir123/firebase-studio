@@ -27,9 +27,13 @@ import {
     addBreed,
     updateBreed as updateBreedInDb,
     deleteBreed as deleteBreedFromDb,
+    getFarmers,
+    getPaymentsForMonth,
+    getAnimalsByOwner,
 
 } from '@/services/firestore';
 import type { Animal, Expense, Payment, BreedingEvent, Customer, Location, Breed } from '@/lib/types';
+import { endOfMonth, startOfMonth } from 'date-fns';
 
 
 export async function getAnimalValuation(input: EstimateAnimalValueInput) {
@@ -275,5 +279,69 @@ export async function deleteBreedAction(breedId: string) {
     } catch (error) {
         console.error('Error deleting breed:', error);
         throw new Error('Failed to delete breed.');
+    }
+}
+
+
+export async function generateMonthlyInvoicesAction(role: 'super_admin' | 'farmer', farmerId?: string) {
+    try {
+        const currentDate = new Date();
+        const firstDay = startOfMonth(currentDate);
+        const lastDay = endOfMonth(currentDate);
+        let generatedCount = 0;
+
+        if (role === 'super_admin') {
+            const farmers = await getFarmers();
+
+            for (const farmer of farmers) {
+                if (farmer.monthly_rearing_fee && farmer.monthly_rearing_fee > 0) {
+                    const existingPayments = await getPaymentsForMonth(farmer.id, firstDay, lastDay);
+                    const farmFeeExists = existingPayments.some(p => p.payment_type === 'monthly_rearing' && !p.customer_id);
+                    
+                    if (!farmFeeExists) {
+                        await addPaymentAction({
+                            farmer_id: farmer.id,
+                            amount: farmer.monthly_rearing_fee,
+                            payment_type: 'monthly_rearing',
+                            payment_status: 'pending',
+                            due_date: lastDay.toISOString(),
+                            notes: `Monthly farm fee for ${currentDate.toLocaleString('default', { month: 'long', year: 'numeric' })}.`
+                        });
+                        generatedCount++;
+                    }
+                }
+            }
+        } else if (role === 'farmer' && farmerId) {
+            const animals = await getAnimalsByOwner(farmerId);
+            for (const animal of animals) {
+                if (animal.monthly_cost && animal.monthly_cost > 0) {
+                     const existingPayments = await getPaymentsForMonth(farmerId, firstDay, lastDay, animal.id);
+                     const animalFeeExists = existingPayments.some(p => p.payment_type === 'monthly_rearing');
+
+                     if(!animalFeeExists) {
+                        await addPaymentAction({
+                            farmer_id: farmerId,
+                            customer_id: animal.owner_id,
+                            animal_id: animal.id,
+                            amount: animal.monthly_cost,
+                            payment_type: 'monthly_rearing',
+                            payment_status: 'pending',
+                            due_date: lastDay.toISOString(),
+                            notes: `Monthly rearing for ${animal.name} - ${currentDate.toLocaleString('default', { month: 'long' })}`
+                        });
+                        generatedCount++;
+                     }
+                }
+            }
+        }
+
+        return { success: true, message: `Successfully generated ${generatedCount} new invoices.` };
+    } catch (error) {
+        console.error('Error generating monthly invoices:', error);
+        let message = "An unexpected error occurred.";
+        if (error instanceof Error) {
+            message = error.message;
+        }
+        return { success: false, message };
     }
 }

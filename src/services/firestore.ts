@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where, limit, getDoc } from 'firebase/firestore';
+import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where, limit, getDoc, collectionGroup } from 'firebase/firestore';
 import type { Animal, AnimalWithOwner, Expense, Payment, PaymentWithNames, BreedingEvent, WeightRecord, Customer, Location, Breed, CustomerWithFarmer } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
 import { MOCK_ADMIN_USER } from '@/lib/constants';
@@ -213,6 +213,33 @@ export async function getPayments(farmerId: string): Promise<Payment[]> {
     });
     return paymentList;
 }
+
+export async function getPaymentsForMonth(farmerId: string, startDate: Date, endDate: Date, animalId?: string): Promise<Payment[]> {
+    const paymentsCol = collection(db, 'payments');
+    
+    let q;
+    const startTimestamp = Timestamp.fromDate(startDate);
+    const endTimestamp = Timestamp.fromDate(endDate);
+
+    if (animalId) {
+        q = query(paymentsCol, 
+            where('farmer_id', '==', farmerId),
+            where('animal_id', '==', animalId),
+            where('due_date', '>=', startTimestamp),
+            where('due_date', '<=', endTimestamp)
+        );
+    } else {
+        q = query(paymentsCol, 
+            where('farmer_id', '==', farmerId),
+            where('due_date', '>=', startTimestamp),
+            where('due_date', '<=', endTimestamp)
+        );
+    }
+
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Payment));
+}
+
 
 export async function getPaymentsWithNames(farmerId: string): Promise<PaymentWithNames[]> {
     const [payments, animals, customers, farmers] = await Promise.all([
