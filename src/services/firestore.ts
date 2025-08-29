@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -214,19 +215,22 @@ export async function getPayments(farmerId: string): Promise<Payment[]> {
 }
 
 export async function getPaymentsWithNames(farmerId: string): Promise<PaymentWithNames[]> {
-    const [payments, animals, customers] = await Promise.all([
+    const [payments, animals, customers, farmers] = await Promise.all([
         getPayments(farmerId),
-        getAnimals(farmerId),
-        getCustomers(farmerId),
+        getAnimals(MOCK_ADMIN_USER.id), // Fetch all animals for mapping
+        getCustomers(MOCK_ADMIN_USER.id), // Fetch all customers for mapping
+        getFarmers(),
     ]);
 
     const animalMap = new Map(animals.map((a) => [a.id, a.name]));
     const customerMap = new Map(customers.map((c) => [c.id, c.full_name]));
+    const farmerMap = new Map(farmers.map((f) => [f.id, f.farm_name || f.full_name]));
 
     return payments.map((p) => ({
         ...p,
-        animal_name: animalMap.get(p.animal_id) || 'N/A',
-        customer_name: customerMap.get(p.customer_id) || 'N/A',
+        animal_name: p.animal_id ? animalMap.get(p.animal_id) : 'N/A',
+        customer_name: p.customer_id ? customerMap.get(p.customer_id) : 'N/A',
+        farmer_name: farmerMap.get(p.farmer_id) || 'N/A',
     }));
 }
 

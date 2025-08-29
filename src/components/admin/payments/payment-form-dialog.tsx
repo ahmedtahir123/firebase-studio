@@ -37,23 +37,30 @@ import { CalendarIcon, Loader } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import type { PaymentWithNames, Animal, Payment, Customer } from '@/lib/types';
+import type { PaymentWithNames, Animal, Payment, Customer, UserRole } from '@/lib/types';
 import { useEffect, useTransition } from 'react';
 import { addPaymentAction, updatePaymentAction } from '@/app/actions';
 import { useRouter } from 'next/navigation';
 
-const formSchema = z.object({
-  customer_id: z.string().min(1, "Customer is required"),
-  animal_id: z.string().min(1, "Please select an animal."),
-  amount: z.coerce.number().positive('Amount must be positive'),
-  payment_type: z.enum(PAYMENT_TYPES),
-  payment_status: z.enum(PAYMENT_STATUSES),
-  due_date: z.date({ required_error: "A due date is required." }),
-  paid_date: z.date().optional().nullable(),
-  notes: z.string().optional(),
-});
+const createFormSchema = (role: UserRole) => {
+    const isAdmin = role === 'super_admin';
+    return z.object({
+        customer_id: z.string().optional(),
+        animal_id: z.string().optional(),
+        farmer_id: z.string({ required_error: "Farmer is required." }).min(1, "Farmer is required."),
+        amount: z.coerce.number().positive('Amount must be positive'),
+        payment_type: isAdmin ? z.literal('monthly_rearing') : z.enum(PAYMENT_TYPES),
+        payment_status: z.enum(PAYMENT_STATUSES),
+        due_date: z.date({ required_error: "A due date is required." }),
+        paid_date: z.date().optional().nullable(),
+        notes: z.string().optional(),
+      }).refine(data => isAdmin || (!!data.customer_id && !!data.animal_id), {
+          message: "Customer and Animal are required for this user role.",
+          path: ['customer_id'], // you can point to a specific field
+      });
+};
 
-type PaymentFormValues = z.infer<typeof formSchema>;
+type PaymentFormValues = z.infer<ReturnType<typeof createFormSchema>>;
 
 interface PaymentFormDialogProps {
   open: boolean;
@@ -61,12 +68,17 @@ interface PaymentFormDialogProps {
   payment?: PaymentWithNames;
   animals: Animal[];
   customers: Customer[];
+  role: UserRole;
+  farmers: Customer[];
+  farmerId: string;
 }
 
-export function PaymentFormDialog({ open, onOpenChange, payment, animals, customers }: PaymentFormDialogProps) {
+export function PaymentFormDialog({ open, onOpenChange, payment, animals, customers, role, farmers, farmerId }: PaymentFormDialogProps) {
   const { toast } = useToast();
   const router = useRouter();
   const [isSubmitting, startSubmittingTransition] = useTransition();
+  const isSuperAdmin = role === 'super_admin';
+  const formSchema = createFormSchema(role);
 
 
   const form = useForm<PaymentFormValues>({
@@ -74,6 +86,7 @@ export function PaymentFormDialog({ open, onOpenChange, payment, animals, custom
     defaultValues: {
       payment_type: 'monthly_rearing',
       payment_status: 'pending',
+      farmer_id: isSuperAdmin ? undefined : farmerId,
     },
   });
 
@@ -93,10 +106,11 @@ export function PaymentFormDialog({ open, onOpenChange, payment, animals, custom
         payment_status: 'pending',
         due_date: new Date(),
         paid_date: null,
-        notes: ''
+        notes: '',
+        farmer_id: isSuperAdmin ? undefined : farmerId,
       });
     }
-  }, [payment, form, open]);
+  }, [payment, form, open, isSuperAdmin, farmerId]);
 
 
   function onSubmit(values: PaymentFormValues) {
@@ -104,6 +118,7 @@ export function PaymentFormDialog({ open, onOpenChange, payment, animals, custom
         try {
             const paymentData: Omit<Payment, 'id'> = {
                 ...values,
+                farmer_id: values.farmer_id!,
                 due_date: values.due_date.toISOString(),
                 paid_date: values.payment_status === 'paid' 
                     ? (values.paid_date || new Date()).toISOString()
@@ -147,48 +162,72 @@ export function PaymentFormDialog({ open, onOpenChange, payment, animals, custom
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="grid grid-cols-2 gap-4">
-               <FormField
-                  control={form.control}
-                  name="customer_id"
-                  render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Customer</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                            <SelectTrigger>
-                            <SelectValue placeholder="Select a customer" />
-                            </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                            {customers.map(customer => <SelectItem key={customer.id} value={customer.id}>{customer.full_name}</SelectItem>)}
-                        </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
+            {isSuperAdmin ? (
+                <FormField
                     control={form.control}
-                    name="animal_id"
+                    name="farmer_id"
                     render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Animal</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                            <SelectTrigger>
-                            <SelectValue placeholder="Select an animal" />
-                            </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                            {animals.map(animal => <SelectItem key={animal.id} value={animal.id}>{animal.name}</SelectItem>)}
-                        </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
+                      <FormItem>
+                          <FormLabel>Farmer</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                              <SelectTrigger>
+                              <SelectValue placeholder="Select a farmer" />
+                              </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                              {farmers.map(farmer => <SelectItem key={farmer.id} value={farmer.id}>{farmer.farm_name || farmer.full_name}</SelectItem>)}
+                          </SelectContent>
+                          </Select>
+                          <FormMessage />
+                      </FormItem>
                     )}
-                />
-            </div>
+                  />
+            ) : (
+                <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="customer_id"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Customer</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                                <SelectTrigger>
+                                <SelectValue placeholder="Select a customer" />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {customers.map(customer => <SelectItem key={customer.id} value={customer.id}>{customer.full_name}</SelectItem>)}
+                            </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="animal_id"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Animal</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                                <SelectTrigger>
+                                <SelectValue placeholder="Select an animal" />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {animals.map(animal => <SelectItem key={animal.id} value={animal.id}>{animal.name}</SelectItem>)}
+                            </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                </div>
+            )}
+
 
              <div className="grid grid-cols-2 gap-4">
                 <FormField
@@ -197,7 +236,7 @@ export function PaymentFormDialog({ open, onOpenChange, payment, animals, custom
                     render={({ field }) => (
                     <FormItem>
                         <FormLabel>Payment Type</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value} disabled={isSuperAdmin}>
                         <FormControl>
                             <SelectTrigger>
                             <SelectValue placeholder="Select a type" />

@@ -26,13 +26,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle } from 'lucide-react';
 import { PaymentFormDialog } from './payment-form-dialog';
-import type { PaymentWithNames, Animal, Customer } from '@/lib/types';
+import type { PaymentWithNames, Animal, Customer, UserRole } from '@/lib/types';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   animals: Animal[];
   customers: Customer[];
+  role: UserRole;
+  farmers: Customer[];
+  farmerId: string;
 }
 
 export function PaymentsDataTable<TData, TValue>({
@@ -40,6 +43,9 @@ export function PaymentsDataTable<TData, TValue>({
   data,
   animals,
   customers,
+  role,
+  farmers,
+  farmerId
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
@@ -63,7 +69,8 @@ export function PaymentsDataTable<TData, TValue>({
         openEditDialog: (payment) => {
             setSelectedPayment(payment as PaymentWithNames);
             setIsFormOpen(true);
-        }
+        },
+        role,
     }
   });
 
@@ -160,7 +167,16 @@ export function PaymentsDataTable<TData, TValue>({
           Next
         </Button>
       </div>
-      <PaymentFormDialog open={isFormOpen} onOpenChange={handleOpenChange} payment={selectedPayment} animals={animals} customers={customers} />
+      <PaymentFormDialog 
+        open={isFormOpen} 
+        onOpenChange={handleOpenChange} 
+        payment={selectedPayment} 
+        animals={animals} 
+        customers={customers} 
+        role={role}
+        farmers={farmers}
+        farmerId={farmerId}
+      />
     </div>
   );
 }

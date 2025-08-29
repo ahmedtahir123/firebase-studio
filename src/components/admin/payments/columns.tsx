@@ -2,7 +2,7 @@
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import type { PaymentWithNames, PaymentStatus } from '@/lib/types';
+import type { PaymentWithNames, PaymentStatus, UserRole } from '@/lib/types';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,6 +39,7 @@ import { updatePaymentAction, deletePaymentAction } from '@/app/actions';
 declare module '@tanstack/react-table' {
     interface TableMeta<TData> {
       openEditDialog: (data: TData) => void
+      role?: UserRole;
     }
   }
 
@@ -46,13 +47,20 @@ declare module '@tanstack/react-table' {
 const PAYMENT_STATUS_OPTIONS: PaymentStatus[] = ['pending', 'paid', 'overdue'];
 
 export const columns: ColumnDef<PaymentWithNames>[] = [
+    {
+        accessorKey: 'farmer_name',
+        header: 'Farmer',
+        cell: ({ row }) => row.original.farmer_name || 'N/A',
+      },
   {
     accessorKey: 'customer_name',
     header: 'Customer',
+    cell: ({ row }) => row.original.customer_name || 'N/A',
   },
   {
     accessorKey: 'animal_name',
     header: 'Animal',
+    cell: ({ row }) => row.original.animal_name || 'N/A',
   },
   {
     accessorKey: 'amount',
@@ -102,6 +110,7 @@ export const columns: ColumnDef<PaymentWithNames>[] = [
       const router = useRouter();
       const [isDeleting, setIsDeleting] = useState(false);
       const [isChangingStatus, setIsChangingStatus] = useState(false);
+      const role = table.options.meta?.role;
 
       const { openEditDialog } = (table.options.meta as any) || {};
 

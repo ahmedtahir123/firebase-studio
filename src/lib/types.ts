@@ -1,5 +1,6 @@
 
 
+
 export type AnimalType = 'goat' | 'cow' | 'camel' | 'sheep';
 export type OwnershipType = 'farmer_owned' | 'customer_owned';
 export type HealthStatus = 'excellent' | 'good' | 'fair' | 'needs_attention';
@@ -73,8 +74,8 @@ export type PaymentStatus = 'pending' | 'paid' | 'overdue';
 
 export interface Payment {
   id: string;
-  animal_id: string;
-  customer_id: string; 
+  animal_id?: string;
+  customer_id?: string; 
   farmer_id: string;
   amount: number;
   payment_type: PaymentType;
@@ -85,8 +86,9 @@ export interface Payment {
 }
 
 export interface PaymentWithNames extends Payment {
-    animal_name: string;
-    customer_name: string;
+    animal_name?: string;
+    customer_name?: string;
+    farmer_name?: string;
 }
 
 export type BreedingEventType = 'mating' | 'pregnancy_confirmed' | 'birth';
