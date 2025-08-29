@@ -1,6 +1,5 @@
 
 
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -162,14 +161,16 @@ export async function deleteAnimal(animalId: string): Promise<void> {
 // Weight Records
 export async function getWeightRecords(animalId: string): Promise<WeightRecord[]> {
     const recordsCol = collection(db, 'weight_records');
-    const q = query(recordsCol, where('animal_id', '==', animalId), orderBy('date_recorded', 'asc'));
+    // REMOVED: orderBy('date_recorded', 'asc') to prevent needing a composite index. Sorting is now done on the client.
+    const q = query(recordsCol, where('animal_id', '==', animalId));
     const recordSnapshot = await getDocs(q);
     const recordList = recordSnapshot.docs.map(doc => {
       const data = doc.data();
       const date_recorded = data.date_recorded instanceof Timestamp ? serializeFirestoreTimestamp(data.date_recorded) : new Date().toISOString();
       return { id: doc.id, ...data, date_recorded, photos: data.photos || [] } as WeightRecord;
     });
-    return recordList;
+    // Sort in code instead of in the query
+    return recordList.sort((a, b) => new Date(a.date_recorded).getTime() - new Date(b.date_recorded).getTime());
 }
 
 export async function getWeightRecordsForAnimals(animalIds: string[]): Promise<Map<string, WeightRecord[]>> {
@@ -246,9 +247,9 @@ export async function getPayments(farmerId: string): Promise<Payment[]> {
 
 export async function getPaymentsForMonth(farmerId: string, startDate: Date, endDate: Date, animalId?: string): Promise<Payment[]> {
     const paymentsCol = collection(db, 'payments');
-    let q = query(paymentsCol, 
-        where('farmer_id', '==', farmerId), 
-    );
+    
+    // Simplified query to avoid composite index
+    let q = query(paymentsCol, where('farmer_id', '==', farmerId));
     
     const paymentSnapshot = await getDocs(q);
 
