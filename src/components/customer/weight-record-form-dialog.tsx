@@ -86,8 +86,13 @@ export function WeightRecordFormDialog({ open, onOpenChange, animalId }: WeightR
                 description: `The new weight has been logged successfully.`
             });
 
-            onOpenChange(false, { ...recordData, id: newRecordId });
-            form.reset();
+            onOpenChange(false, { ...recordData, id: newRecordId, photos: recordData.photos });
+            form.reset({
+                weight: undefined,
+                date_recorded: new Date(),
+                notes: '',
+                photos: [],
+            });
             setPhotoUrl(null);
 
         } catch (error) {
@@ -99,6 +104,18 @@ export function WeightRecordFormDialog({ open, onOpenChange, animalId }: WeightR
         }
     })
   }
+
+  const handleSimulatedUpload = () => {
+    const randomId = Math.floor(Math.random() * 1000);
+    const newPhotoUrl = `https://picsum.photos/seed/progress-${randomId}/400/300`;
+    setPhotoUrl(newPhotoUrl);
+    form.setValue('photos', [newPhotoUrl]);
+    toast({
+        title: "Photo Added!",
+        description: "A new placeholder image has been set for this record.",
+    });
+  }
+
 
   return (
     <Dialog open={open} onOpenChange={(val) => onOpenChange(val)}>
@@ -187,7 +204,7 @@ export function WeightRecordFormDialog({ open, onOpenChange, animalId }: WeightR
                                 <p>No Photo Added</p>
                             </div>
                         )}
-                         <Button type="button" size="sm" variant="outline" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                         <Button type="button" size="sm" variant="outline" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={handleSimulatedUpload}>
                             <Camera className="mr-2 h-4 w-4" /> Upload
                         </Button>
                     </div>

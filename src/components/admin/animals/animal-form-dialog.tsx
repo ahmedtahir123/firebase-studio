@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import {
@@ -229,6 +228,16 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
       return `${owner.farm_name} (Farm)`;
     }
     return `${owner.full_name} (Customer)`;
+  }
+  
+  const handleSimulatedUpload = () => {
+    const randomId = Math.floor(Math.random() * 1000);
+    const newPhotoUrl = `https://picsum.photos/seed/${randomId}/400/300`;
+    form.setValue('initial_photos', [newPhotoUrl]);
+    toast({
+        title: "Photo Changed!",
+        description: "A new placeholder image has been set.",
+    });
   }
 
   return (
@@ -571,7 +580,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
                                 <p>No Photo</p>
                             </div>
                         )}
-                         <Button type="button" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                         <Button type="button" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={handleSimulatedUpload}>
                             <Camera className="mr-2 h-4 w-4" /> Change
                         </Button>
                     </div>
