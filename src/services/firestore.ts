@@ -4,7 +4,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where, limit, getDoc, collectionGroup } from 'firebase/firestore';
+import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where, limit, getDoc, collectionGroup, orderBy } from 'firebase/firestore';
 import type { Animal, AnimalForSale, AnimalWithOwner, Expense, Payment, PaymentWithNames, BreedingEvent, WeightRecord, Customer, Location, Breed, CustomerWithFarmer } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
 import { MOCK_ADMIN_USER } from '@/lib/constants';
@@ -74,18 +74,12 @@ export async function getAnimals(farmerId: string): Promise<Animal[]> {
 export async function getAnimalsWithOwners(farmerId: string): Promise<AnimalWithOwner[]> {
     const [animals, customers, farmers] = await Promise.all([
       getAnimals(farmerId), 
-      getCustomersOnly(farmerId),
+      getCustomersOnly(MOCK_ADMIN_USER.id), // Fetch all customers for mapping
       getFarmers(),
     ]);
     const allLocations = await getLocations(farmerId);
     
     const ownerMap = new Map();
-    // A farmer can be an owner
-    const currentFarmer = await getFarmerById(farmerId);
-    if (currentFarmer) {
-        customers.push(currentFarmer);
-    }
-    
     customers.forEach(c => ownerMap.set(c.id, c.full_name));
     farmers.forEach(f => ownerMap.set(f.id, f.farm_name || f.full_name));
 
@@ -168,24 +162,36 @@ export async function deleteAnimal(animalId: string): Promise<void> {
 // Weight Records
 export async function getWeightRecords(animalId: string): Promise<WeightRecord[]> {
     const recordsCol = collection(db, 'weight_records');
-    const q = query(recordsCol, where('animal_id', '==', animalId));
+    const q = query(recordsCol, where('animal_id', '==', animalId), orderBy('date_recorded', 'asc'));
     const recordSnapshot = await getDocs(q);
     const recordList = recordSnapshot.docs.map(doc => {
       const data = doc.data();
       const date_recorded = data.date_recorded instanceof Timestamp ? serializeFirestoreTimestamp(data.date_recorded) : new Date().toISOString();
-      return { id: doc.id, ...data, date_recorded } as WeightRecord;
+      return { id: doc.id, ...data, date_recorded, photos: data.photos || [] } as WeightRecord;
     });
     return recordList;
 }
 
 export async function getWeightRecordsForAnimals(animalIds: string[]): Promise<Map<string, WeightRecord[]>> {
     const recordsMap = new Map<string, WeightRecord[]>();
+    // This could be optimized with 'in' query if animalIds length <= 30
     for (const animalId of animalIds) {
         const records = await getWeightRecords(animalId);
         recordsMap.set(animalId, records);
     }
     return recordsMap;
 }
+
+export async function addWeightRecord(recordData: Omit<WeightRecord, 'id' | 'photos'>): Promise<string> {
+    const recordsCol = collection(db, 'weight_records');
+    const docRef = await addDoc(recordsCol, {
+        ...recordData,
+        date_recorded: Timestamp.fromDate(new Date(recordData.date_recorded)),
+        photos: [], // Add photo upload logic later
+    });
+    return docRef.id;
+}
+
 
 // Expenses
 export async function getExpenses(farmerId: string): Promise<Expense[]> {
@@ -238,15 +244,31 @@ export async function getPayments(farmerId: string): Promise<Payment[]> {
     return paymentList;
 }
 
-export async function getPaymentsForMonth(farmerId: string, startDate: Date, endDate: Date): Promise<Payment[]> {
-    const allPayments = await getPayments(farmerId);
+export async function getPaymentsForMonth(farmerId: string, startDate: Date, endDate: Date, animalId?: string): Promise<Payment[]> {
+    const paymentsCol = collection(db, 'payments');
+    let q = query(paymentsCol, 
+        where('farmer_id', '==', farmerId), 
+    );
+    
+    const paymentSnapshot = await getDocs(q);
 
     const startTimestamp = startDate.getTime();
     const endTimestamp = endDate.getTime();
 
-    return allPayments.filter(p => {
+    const paymentList = paymentSnapshot.docs.map(doc => {
+        const data = doc.data();
+        const due_date = data.due_date instanceof Timestamp ? serializeFirestoreTimestamp(data.due_date) : new Date().toISOString();
+        const paid_date = data.paid_date instanceof Timestamp ? serializeFirestoreTimestamp(data.paid_date) : undefined;
+        return { id: doc.id, ...data, due_date, paid_date } as Payment;
+    });
+    
+    // Filter in code to avoid composite indexes
+    return paymentList.filter(p => {
         const dueDate = new Date(p.due_date).getTime();
-        return dueDate >= startTimestamp && dueDate <= endTimestamp;
+        const isDateInRange = dueDate >= startTimestamp && dueDate <= endTimestamp;
+        if (!isDateInRange) return false;
+        if (animalId) return p.animal_id === animalId;
+        return true;
     });
 }
 

@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { Animal, WeightRecord } from '@/lib/types';
+import type { Animal, UserRole, WeightRecord } from '@/lib/types';
 import {
   Dialog,
   DialogContent,
@@ -14,28 +14,60 @@ import { Badge } from '../ui/badge';
 import { WeightProgressChart } from '../charts/weight-progress-chart';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
+import { Button } from '../ui/button';
+import { PlusCircle } from 'lucide-react';
+import { useState } from 'react';
+import { WeightRecordFormDialog } from './weight-record-form-dialog';
+import { useRouter } from 'next/navigation';
 
 interface AnimalProgressModalProps {
   isOpen: boolean;
   onClose: () => void;
   animal: Animal;
   weightRecords: WeightRecord[];
+  role: UserRole;
 }
 
 export function AnimalProgressModal({
   isOpen,
   onClose,
   animal,
-  weightRecords,
+  weightRecords: initialWeightRecords,
+  role,
 }: AnimalProgressModalProps) {
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [weightRecords, setWeightRecords] = useState(initialWeightRecords);
+  const router = useRouter();
+
   const totalGain = animal.current_weight - animal.initial_weight;
+  const isFarmer = role === 'farmer' || role === 'super_admin';
+
+  const handleFormClose = (newRecord?: WeightRecord) => {
+    setIsFormOpen(false);
+    if (newRecord) {
+        // Optimistically update the UI
+        setWeightRecords(prev => [...prev, newRecord].sort((a, b) => new Date(b.date_recorded).getTime() - new Date(a.date_recorded).getTime()));
+        router.refresh(); // Re-fetch server data to ensure consistency
+    }
+  }
+
+  const sortedWeightRecords = [...weightRecords].sort((a, b) => parseISO(b.date_recorded).getTime() - parseISO(a.date_recorded).getTime());
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl w-full h-[90vh]">
         <DialogHeader>
-          <DialogTitle>Progress for {animal.name}</DialogTitle>
+          <div className="flex justify-between items-center">
+            <DialogTitle>Progress for {animal.name}</DialogTitle>
+            {isFarmer && (
+                <Button size="sm" onClick={() => setIsFormOpen(true)}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Add Weight Record
+                </Button>
+            )}
+          </div>
         </DialogHeader>
         <ScrollArea className="h-full pr-4">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-1">
@@ -48,8 +80,8 @@ export function AnimalProgressModal({
                     <p><strong className="font-semibold">Breed:</strong> <span className="capitalize">{animal.breed}</span></p>
                     <div className="flex items-center gap-2"><strong className="font-semibold">Health:</strong> <Badge variant="outline" className="capitalize">{animal.health_status.replace('_', ' ')}</Badge></div>
                     <p><strong className="font-semibold">Location:</strong> {animal.location}</p>
-                    <p><strong className="font-semibold">Vaccinations:</strong> {animal.vaccinations}</p>
-                    <p><strong className="font-semibold">Feeding:</strong> {animal.feeding_notes}</p>
+                    <p><strong className="font-semibold">Vaccinations:</strong> {animal.vaccinations || 'N/A'}</p>
+                    <p><strong className="font-semibold">Feeding:</strong> {animal.feeding_notes || 'N/A'}</p>
                 </CardContent>
               </Card>
               <Card>
@@ -66,7 +98,7 @@ export function AnimalProgressModal({
                         <p className="text-xs text-muted-foreground">Current</p>
                     </div>
                     <div className="col-span-2">
-                        <p className="text-3xl font-bold text-green-600">+{totalGain}<span className="text-lg font-normal">kg</span></p>
+                        <p className="text-3xl font-bold text-green-600">+{totalGain.toFixed(1)}<span className="text-lg font-normal">kg</span></p>
                         <p className="text-sm text-muted-foreground">Total Gain</p>
                     </div>
                  </CardContent>
@@ -93,7 +125,7 @@ export function AnimalProgressModal({
                         <CardTitle>Weight Progression</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <WeightProgressChart data={weightRecords} />
+                        <WeightProgressChart data={sortedWeightRecords} />
                     </CardContent>
                 </Card>
                 <Card>
@@ -110,11 +142,11 @@ export function AnimalProgressModal({
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {weightRecords.sort((a,b) => new Date(b.date_recorded).getTime() - new Date(a.date_recorded).getTime()).map(record => (
+                                {sortedWeightRecords.map(record => (
                                     <TableRow key={record.id}>
-                                        <TableCell>{format(new Date(record.date_recorded), 'MMM dd, yyyy')}</TableCell>
+                                        <TableCell>{format(parseISO(record.date_recorded), 'MMM dd, yyyy')}</TableCell>
                                         <TableCell>{record.weight}</TableCell>
-                                        <TableCell>{record.notes}</TableCell>
+                                        <TableCell>{record.notes || 'N/A'}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -126,5 +158,11 @@ export function AnimalProgressModal({
         </ScrollArea>
       </DialogContent>
     </Dialog>
+    <WeightRecordFormDialog
+        open={isFormOpen}
+        onOpenChange={handleFormClose}
+        animalId={animal.id}
+    />
+    </>
   );
 }

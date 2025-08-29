@@ -222,6 +222,7 @@ export function AnimalDataTable<TData extends Animal, TValue>({
             onClose={() => handleViewModalOpenChange(false)}
             animal={selectedAnimal}
             weightRecords={weightRecords}
+            role={role}
         />
       )}
     </div>

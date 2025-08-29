@@ -32,9 +32,10 @@ import {
     getPaymentsForMonth,
     getAnimalsByOwner,
     getAnimals as getAnimalsFromDb,
+    addWeightRecord as addWeightRecordToDb,
 
 } from '@/services/firestore';
-import type { Animal, Expense, Payment, BreedingEvent, Customer, Location, Breed } from '@/lib/types';
+import type { Animal, Expense, Payment, BreedingEvent, Customer, Location, Breed, WeightRecord } from '@/lib/types';
 import { endOfMonth, startOfMonth } from 'date-fns';
 import { seedDatabase } from '@/lib/seed-action';
 
@@ -309,7 +310,7 @@ export async function generateMonthlyInvoicesAction(role: 'super_admin' | 'farme
 
         if (role === 'super_admin') {
             const farmers = await getFarmers();
-
+            
             for (const farmer of farmers) {
                 if (farmer.monthly_rearing_fee && farmer.monthly_rearing_fee > 0) {
                     const existingPayments = await getPaymentsForMonth(farmer.id, firstDay, lastDay);
@@ -336,10 +337,9 @@ export async function generateMonthlyInvoicesAction(role: 'super_admin' | 'farme
             const allFarmerAnimals = await getAnimalsFromDb(farmerId);
             const customerOwnedAnimals = allFarmerAnimals.filter(a => a.owner_type === 'customer' && a.owner_id !== farmerId);
             
-            const existingPayments = await getPaymentsForMonth(farmerId, firstDay, lastDay);
-
             for (const animal of customerOwnedAnimals) {
                 if (animal.monthly_cost && animal.monthly_cost > 0) {
+                    const existingPayments = await getPaymentsForMonth(farmerId, firstDay, lastDay, animal.id);
                      // Check for an animal-specific fee
                      const animalFeeExists = existingPayments.some(p => 
                         p.payment_type === 'monthly_rearing' && p.animal_id === animal.id
@@ -370,5 +370,18 @@ export async function generateMonthlyInvoicesAction(role: 'super_admin' | 'farme
             message = error.message;
         }
         return { success: false, message };
+    }
+}
+
+
+export async function addWeightRecordAction(recordData: Omit<WeightRecord, 'id' | 'photos'>) {
+    try {
+        const docId = await addWeightRecordToDb(recordData);
+        // Also update the animal's current weight
+        await updateAnimalAction(recordData.animal_id, { current_weight: recordData.weight });
+        return docId;
+    } catch (error) {
+        console.error('Error adding weight record:', error);
+        throw new Error('Failed to save weight record.');
     }
 }
