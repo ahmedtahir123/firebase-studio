@@ -36,6 +36,7 @@ const editSchema = z.object({
     farm_name: z.string().min(2, 'Farm name must be at least 2 characters.'),
     password: z.string().min(6, "Password must be at least 6 characters").optional().or(z.literal('')),
     locations: z.array(z.object({ name: z.string().min(1, "Location name can't be empty.") })),
+    monthly_rearing_fee: z.coerce.number().optional(),
 });
 
 const createSchema = editSchema.extend({
@@ -65,6 +66,7 @@ export function FarmerFormDialog({ open, onOpenChange, farmer }: FarmerFormDialo
       password: '',
       farm_name: '',
       locations: [{ name: '' }],
+      monthly_rearing_fee: 0,
     },
   });
 
@@ -83,7 +85,8 @@ export function FarmerFormDialog({ open, onOpenChange, farmer }: FarmerFormDialo
             phone_number: farmer.phone_number,
             farm_name: farmer.farm_name,
             password: '',
-            locations: [{name: farmer.farm_location || ''}]
+            locations: [{name: farmer.farm_location || ''}],
+            monthly_rearing_fee: farmer.monthly_rearing_fee || 0,
         });
     } else {
         form.reset({
@@ -93,6 +96,7 @@ export function FarmerFormDialog({ open, onOpenChange, farmer }: FarmerFormDialo
             password: '',
             farm_name: '',
             locations: [{ name: '' }],
+            monthly_rearing_fee: 0,
         });
     }
   }, [farmer, form, open]);
@@ -222,20 +226,34 @@ export function FarmerFormDialog({ open, onOpenChange, farmer }: FarmerFormDialo
                     )}
                 />
               </div>
-              
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Password</FormLabel>
-                    <FormControl>
-                        <Input type="password" placeholder={farmer ? "New password (optional)" : "••••••••"} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
+               <div className="grid grid-cols-2 gap-4">
+                <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Password</FormLabel>
+                        <FormControl>
+                            <Input type="password" placeholder={farmer ? "New password (optional)" : "••••••••"} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                <FormField
+                    control={form.control}
+                    name="monthly_rearing_fee"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Default Monthly Fee (PKR)</FormLabel>
+                        <FormControl>
+                            <Input type="number" placeholder="15000" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
                 />
+              </div>
               
               {!isEditing && (
                 <div>

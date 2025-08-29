@@ -133,6 +133,7 @@ export interface Customer {
   farmer_id?: string; // Link customer to a farmer
   farm_name?: string;
   farm_location?: string;
+  monthly_rearing_fee?: number;
   created_date: string;
   role: UserRole; // Role for app access
 }
