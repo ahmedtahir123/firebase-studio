@@ -1,4 +1,5 @@
 
+
 // This is a new file: src/components/customer/weight-record-form-dialog.tsx
 'use client';
 
@@ -24,22 +25,24 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { addWeightRecordAction } from '@/app/actions';
-import { useTransition } from 'react';
+import { useTransition, useState } from 'react';
 import { Loader } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Camera } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Textarea } from '../ui/textarea';
 import type { WeightRecord } from '@/lib/types';
+import Image from 'next/image';
 
 
 const formSchema = z.object({
   weight: z.coerce.number().positive('Weight must be a positive number.'),
   date_recorded: z.date({ required_error: 'A date is required.' }),
   notes: z.string().optional(),
+  photos: z.array(z.string()).optional(),
 });
 
 type WeightRecordFormValues = z.infer<typeof formSchema>;
@@ -53,6 +56,7 @@ interface WeightRecordFormDialogProps {
 export function WeightRecordFormDialog({ open, onOpenChange, animalId }: WeightRecordFormDialogProps) {
   const [isSubmitting, startSubmittingTransition] = useTransition();
   const { toast } = useToast();
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
 
   const form = useForm<WeightRecordFormValues>({
     resolver: zodResolver(formSchema),
@@ -60,17 +64,19 @@ export function WeightRecordFormDialog({ open, onOpenChange, animalId }: WeightR
       weight: undefined,
       date_recorded: new Date(),
       notes: '',
+      photos: [],
     },
   });
 
   async function onSubmit(values: WeightRecordFormValues) {
     startSubmittingTransition(async () => {
         try {
-            const recordData: Omit<WeightRecord, 'id' | 'photos'> = {
+            const recordData: Omit<WeightRecord, 'id' | 'photos'> & { photos: string[] } = {
                 animal_id: animalId,
                 weight: values.weight,
                 date_recorded: values.date_recorded.toISOString(),
                 notes: values.notes || '',
+                photos: photoUrl ? [photoUrl] : [],
             };
             
             const newRecordId = await addWeightRecordAction(recordData);
@@ -80,8 +86,9 @@ export function WeightRecordFormDialog({ open, onOpenChange, animalId }: WeightR
                 description: `The new weight has been logged successfully.`
             });
 
-            onOpenChange(false, { ...recordData, id: newRecordId, photos: [] });
+            onOpenChange(false, { ...recordData, id: newRecordId });
             form.reset();
+            setPhotoUrl(null);
 
         } catch (error) {
              toast({
@@ -169,6 +176,22 @@ export function WeightRecordFormDialog({ open, onOpenChange, animalId }: WeightR
                       </FormItem>
                     )}
                   />
+                  <div>
+                    <FormLabel>Progress Photo</FormLabel>
+                     <div className="mt-2 rounded-lg border bg-muted w-full aspect-video flex items-center justify-center relative group">
+                        {photoUrl ? (
+                            <Image src={photoUrl} alt="Progress photo" layout="fill" objectFit="cover" className="rounded-lg" />
+                        ) : (
+                            <div className="text-muted-foreground flex flex-col items-center">
+                                <Camera className="w-12 h-12" />
+                                <p>No Photo Added</p>
+                            </div>
+                        )}
+                         <Button type="button" size="sm" variant="outline" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Camera className="mr-2 h-4 w-4" /> Upload
+                        </Button>
+                    </div>
+                  </div>
             <DialogFooter className="pt-4">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel

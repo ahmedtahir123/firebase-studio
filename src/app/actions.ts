@@ -67,6 +67,14 @@ export async function getAnimalValuation(input: EstimateAnimalValueInput) {
 export async function addAnimalAction(animalData: Omit<Animal, 'id' | 'created_date' | 'updated_date'>) {
     try {
         const docId = await addAnimalToDb(animalData);
+        // Add an initial weight record when adding an animal
+        await addWeightRecordToDb({
+            animal_id: docId,
+            weight: animalData.initial_weight,
+            date_recorded: new Date().toISOString(),
+            notes: 'Initial weight recorded.',
+            photos: animalData.initial_photos || []
+        })
         return docId;
     } catch (error) {
         console.error('Error adding animal to firestore:', error);
@@ -374,11 +382,22 @@ export async function generateMonthlyInvoicesAction(role: 'super_admin' | 'farme
 }
 
 
-export async function addWeightRecordAction(recordData: Omit<WeightRecord, 'id' | 'photos'>) {
+export async function addWeightRecordAction(recordData: Omit<WeightRecord, 'id'>) {
     try {
         const docId = await addWeightRecordToDb(recordData);
-        // Also update the animal's current weight
-        await updateAnimalAction(recordData.animal_id, { current_weight: recordData.weight });
+        
+        // Prepare data to update animal
+        const animalUpdateData: Partial<Animal> = {
+            current_weight: recordData.weight,
+        };
+
+        // If a new photo is added with the weight record, update the animal's current_photos
+        if (recordData.photos && recordData.photos.length > 0) {
+            animalUpdateData.current_photos = recordData.photos;
+        }
+        
+        await updateAnimalAction(recordData.animal_id, animalUpdateData);
+
         return docId;
     } catch (error) {
         console.error('Error adding weight record:', error);

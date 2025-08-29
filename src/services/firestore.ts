@@ -175,20 +175,37 @@ export async function getWeightRecords(animalId: string): Promise<WeightRecord[]
 
 export async function getWeightRecordsForAnimals(animalIds: string[]): Promise<Map<string, WeightRecord[]>> {
     const recordsMap = new Map<string, WeightRecord[]>();
-    // This could be optimized with 'in' query if animalIds length <= 30
-    for (const animalId of animalIds) {
-        const records = await getWeightRecords(animalId);
-        recordsMap.set(animalId, records);
+    if (animalIds.length === 0) {
+        return recordsMap;
     }
+    // This could be optimized with 'in' query if animalIds length <= 30
+    const recordsCol = collection(db, 'weight_records');
+    const q = query(recordsCol, where('animal_id', 'in', animalIds));
+    const snapshot = await getDocs(q);
+    
+    snapshot.forEach(doc => {
+        const data = doc.data();
+        const date_recorded = data.date_recorded instanceof Timestamp ? serializeFirestoreTimestamp(data.date_recorded) : new Date().toISOString();
+        const record = { id: doc.id, ...data, date_recorded, photos: data.photos || [] } as WeightRecord;
+        
+        const records = recordsMap.get(record.animal_id) || [];
+        records.push(record);
+        recordsMap.set(record.animal_id, records);
+    });
+
+    // Sort records for each animal
+    recordsMap.forEach((records, animalId) => {
+        records.sort((a, b) => new Date(a.date_recorded).getTime() - new Date(b.date_recorded).getTime());
+    });
+    
     return recordsMap;
 }
 
-export async function addWeightRecord(recordData: Omit<WeightRecord, 'id' | 'photos'>): Promise<string> {
+export async function addWeightRecord(recordData: Omit<WeightRecord, 'id'>): Promise<string> {
     const recordsCol = collection(db, 'weight_records');
     const docRef = await addDoc(recordsCol, {
         ...recordData,
         date_recorded: Timestamp.fromDate(new Date(recordData.date_recorded)),
-        photos: [], // Add photo upload logic later
     });
     return docRef.id;
 }

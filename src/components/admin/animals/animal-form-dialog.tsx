@@ -42,11 +42,12 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { getAnimalValuation, addAnimalAction, updateAnimalAction } from '@/app/actions';
 import { useState, useTransition, useEffect } from 'react';
-import { Loader, WandSparkles } from 'lucide-react';
+import { Loader, WandSparkles, Camera } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useRouter } from 'next/navigation';
 import type { Animal, Breed, Customer, Location } from '@/lib/types';
+import Image from 'next/image';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name is too short'),
@@ -67,6 +68,7 @@ const formSchema = z.object({
   estimated_value: z.coerce.number().optional(),
   monthly_cost: z.coerce.number().optional(),
   sale_price: z.coerce.number().optional(),
+  initial_photos: z.array(z.string()).optional(),
 });
 
 type AnimalFormValues = z.infer<typeof formSchema>;
@@ -100,17 +102,22 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
       gender: 'male',
       for_sale: false,
       is_breeding_stock: false,
+      initial_photos: ['https://picsum.photos/seed/new-animal-placeholder/400/300'],
     },
   });
 
   const isForSale = form.watch('for_sale');
   const animalType = form.watch('type');
+  const initialPhotos = form.watch('initial_photos');
   
   const filteredBreeds = breeds.filter(b => b.animal_type === animalType);
 
   useEffect(() => {
     if (animal) {
-        form.reset(animal);
+        form.reset({
+            ...animal,
+            initial_photos: animal.initial_photos.length > 0 ? animal.initial_photos : ['https://picsum.photos/seed/new-animal-placeholder/400/300'],
+        });
     } else {
         form.reset({
             name: '',
@@ -131,6 +138,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
             estimated_value: undefined,
             monthly_cost: undefined,
             sale_price: undefined,
+            initial_photos: ['https://picsum.photos/seed/new-animal-placeholder/400/300'],
         });
     }
   }, [animal, form, open, farmerId]);
@@ -160,8 +168,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
             } else {
                 const fullAnimalData = {
                     ...animalData,
-                    current_photos: ['https://picsum.photos/seed/new-animal/400/300'],
-                    initial_photos: ['https://picsum.photos/seed/new-animal-initial/400/300'],
+                    current_photos: values.initial_photos, // Start current photo as initial
                     created_by: MOCK_ADMIN_USER.id, 
                 };
                 await addAnimalAction(fullAnimalData as any);
@@ -226,7 +233,7 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px] md:max-w-2xl">
+      <DialogContent className="sm:max-w-[425px] md:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{animal ? 'Edit Animal' : 'Add New Animal'}</DialogTitle>
           <DialogDescription>
@@ -235,321 +242,344 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
-            <ScrollArea className="h-[60vh] pr-6">
-              <div className="space-y-6">
-                 <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Name / Identifier</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., Raja" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                <div className="grid md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="type"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Type</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select animal type" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {ANIMAL_TYPES.map(type => <SelectItem key={type} value={type} className="capitalize">{type}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="breed_id"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Breed</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value} disabled={!animalType}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select a breed" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {filteredBreeds.map(breed => <SelectItem key={breed.id} value={breed.id}>{breed.name}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className="grid md:grid-cols-3 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="gender"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Gender</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select gender" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                          {GENDERS.map(gender => <SelectItem key={gender} value={gender} className="capitalize">{gender}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                   <FormField
-                    control={form.control}
-                    name="health_status"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Health Status</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select health status" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                          {HEALTH_STATUSES.map(status => <SelectItem key={status} value={status} className="capitalize">{status.replace("_", " ")}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                   <FormField
-                    control={form.control}
-                    name="age_months"
-                    render={({ field }) => (
-                      <FormItem>
-                          <FormLabel>Age (months)</FormLabel>
-                          <FormControl>
-                          <Input type="number" placeholder="12" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-4">
-                    <FormField
-                        control={form.control}
-                        name="current_weight"
-                        render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Current Weight (kg)</FormLabel>
-                            <FormControl>
-                            <Input type="number" placeholder="450" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                        )}
-                    />
-                     <FormField
-                        control={form.control}
-                        name="initial_weight"
-                        render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Initial Weight (kg)</FormLabel>
-                            <FormControl>
-                            <Input type="number" placeholder="150" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                        )}
-                    />
-                </div>
-                
-                <div className="grid md:grid-cols-2 gap-4">
-                 <FormField
-                    control={form.control}
-                    name="owner_id"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Owner</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select an owner" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {owners.map(owner => <SelectItem key={owner.id} value={owner.id}>{getOwnerDisplayName(owner)}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="location_id"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Location on Farm</FormLabel>
-                         <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select a location" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {locations.map(location => <SelectItem key={location.id} value={location.id}>{location.name}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-4">
-                  <FormField
-                      control={form.control}
-                      name="estimated_value"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Estimated Value (PKR)</FormLabel>
-                          <div className="flex gap-2">
-                            <FormControl>
-                              <Input type="number" placeholder="350000" {...field} />
-                            </FormControl>
-                            <Popover>
-                              <PopoverTrigger asChild>
-                                  <Button type="button" variant="outline" onClick={handleAiValuation} disabled={isAiValuating} className="w-auto">
-                                  {isAiValuating ? ( <Loader className="animate-spin" /> ) : <WandSparkles />}
-                                  <span className="sr-only">Get AI Valuation</span>
-                                  </Button>
-                              </PopoverTrigger>
-                              {aiReasoning && (
-                                  <PopoverContent>
-                                      <p className="text-sm font-semibold">AI Valuation Reasoning:</p>
-                                      <p className="text-sm text-muted-foreground">{aiReasoning}</p>
-                                  </PopoverContent>
-                              )}
-                            </Popover>
-                          </div>
-                          <FormDescription>Enter value or use AI estimate.</FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                     <FormField
-                        control={form.control}
-                        name="monthly_cost"
-                        render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Monthly Rearing Cost (PKR)</FormLabel>
-                            <FormControl>
-                            <Input type="number" placeholder="e.g., 15000" {...field} />
-                            </FormControl>
-                            <FormDescription>Estimated monthly upkeep cost.</FormDescription>
-                            <FormMessage />
-                        </FormItem>
-                        )}
-                    />
-                </div>
-
-                <div className="space-y-4">
-                    <FormField
-                    control={form.control}
-                    name="vaccinations"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Vaccination Notes</FormLabel>
-                        <FormControl>
-                          <Textarea placeholder="e.g., Fully vaccinated..." {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                    <FormField
-                    control={form.control}
-                    name="feeding_notes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Feeding Notes</FormLabel>
-                        <FormControl>
-                          <Textarea placeholder="e.g., High-protein diet..." {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-6 pt-4">
-                  <FormField
-                    control={form.control}
-                    name="is_breeding_stock"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                        <div className="space-y-0.5">
-                          <FormLabel>Breeding Stock</FormLabel>
-                          <FormDescription>
-                            Mark as part of the breeding program.
-                          </FormDescription>
+            <div className="grid md:grid-cols-3 gap-6">
+                <div className="md:col-span-2">
+                    <ScrollArea className="h-[60vh] pr-6">
+                    <div className="space-y-6">
+                        <FormField
+                            control={form.control}
+                            name="name"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Name / Identifier</FormLabel>
+                                <FormControl>
+                                <Input placeholder="e.g., Raja" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <div className="grid md:grid-cols-2 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="type"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Type</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                    <SelectValue placeholder="Select animal type" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {ANIMAL_TYPES.map(type => <SelectItem key={type} value={type} className="capitalize">{type}</SelectItem>)}
+                                </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="breed_id"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Breed</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={!animalType}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                    <SelectValue placeholder="Select a breed" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {filteredBreeds.map(breed => <SelectItem key={breed.id} value={breed.id}>{breed.name}</SelectItem>)}
+                                </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
                         </div>
-                        <FormControl>
-                          <Switch checked={field.value} onCheckedChange={field.onChange} />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                    <FormField
-                    control={form.control}
-                    name="for_sale"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                        <div className="space-y-0.5">
-                          <FormLabel>List for Sale</FormLabel>
-                          <FormDescription>
-                            Make this animal available on the marketplace.
-                          </FormDescription>
+                        <div className="grid md:grid-cols-3 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="gender"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Gender</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                    <SelectValue placeholder="Select gender" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                {GENDERS.map(gender => <SelectItem key={gender} value={gender} className="capitalize">{gender}</SelectItem>)}
+                                </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="health_status"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Health Status</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                    <SelectValue placeholder="Select health status" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                {HEALTH_STATUSES.map(status => <SelectItem key={status} value={status} className="capitalize">{status.replace("_", " ")}</SelectItem>)}
+                                </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="age_months"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Age (months)</FormLabel>
+                                <FormControl>
+                                <Input type="number" placeholder="12" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
                         </div>
-                        <FormControl>
-                          <Switch checked={field.value} onCheckedChange={field.onChange} />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                 {isForSale && (
-                    <FormField
-                        control={form.control}
-                        name="sale_price"
-                        render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Sale Price (PKR)</FormLabel>
-                            <FormControl>
-                            <Input type="number" placeholder="Enter sale price" {...field} />
-                            </FormControl>
-                             <FormDescription>Set the price for the marketplace listing.</FormDescription>
-                            <FormMessage />
-                        </FormItem>
+
+                        <div className="grid md:grid-cols-2 gap-4">
+                            <FormField
+                                control={form.control}
+                                name="current_weight"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Current Weight (kg)</FormLabel>
+                                    <FormControl>
+                                    <Input type="number" placeholder="450" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="initial_weight"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Initial Weight (kg)</FormLabel>
+                                    <FormControl>
+                                    <Input type="number" placeholder="150" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                        </div>
+                        
+                        <div className="grid md:grid-cols-2 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="owner_id"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Owner</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                    <SelectValue placeholder="Select an owner" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {owners.map(owner => <SelectItem key={owner.id} value={owner.id}>{getOwnerDisplayName(owner)}</SelectItem>)}
+                                </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="location_id"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Location on Farm</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                    <SelectValue placeholder="Select a location" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {locations.map(location => <SelectItem key={location.id} value={location.id}>{location.name}</SelectItem>)}
+                                </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="estimated_value"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Estimated Value (PKR)</FormLabel>
+                                <div className="flex gap-2">
+                                    <FormControl>
+                                    <Input type="number" placeholder="350000" {...field} />
+                                    </FormControl>
+                                    <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button type="button" variant="outline" onClick={handleAiValuation} disabled={isAiValuating} className="w-auto">
+                                        {isAiValuating ? ( <Loader className="animate-spin" /> ) : <WandSparkles />}
+                                        <span className="sr-only">Get AI Valuation</span>
+                                        </Button>
+                                    </PopoverTrigger>
+                                    {aiReasoning && (
+                                        <PopoverContent>
+                                            <p className="text-sm font-semibold">AI Valuation Reasoning:</p>
+                                            <p className="text-sm text-muted-foreground">{aiReasoning}</p>
+                                        </PopoverContent>
+                                    )}
+                                    </Popover>
+                                </div>
+                                <FormDescription>Enter value or use AI estimate.</FormDescription>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="monthly_cost"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Monthly Rearing Cost (PKR)</FormLabel>
+                                    <FormControl>
+                                    <Input type="number" placeholder="e.g., 15000" {...field} />
+                                    </FormControl>
+                                    <FormDescription>Estimated monthly upkeep cost.</FormDescription>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                        </div>
+
+                        <div className="space-y-4">
+                            <FormField
+                            control={form.control}
+                            name="vaccinations"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Vaccination Notes</FormLabel>
+                                <FormControl>
+                                <Textarea placeholder="e.g., Fully vaccinated..." {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                            <FormField
+                            control={form.control}
+                            name="feeding_notes"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Feeding Notes</FormLabel>
+                                <FormControl>
+                                <Textarea placeholder="e.g., High-protein diet..." {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-6 pt-4">
+                        <FormField
+                            control={form.control}
+                            name="is_breeding_stock"
+                            render={({ field }) => (
+                            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                <div className="space-y-0.5">
+                                <FormLabel>Breeding Stock</FormLabel>
+                                <FormDescription>
+                                    Mark as part of the breeding program.
+                                </FormDescription>
+                                </div>
+                                <FormControl>
+                                <Switch checked={field.value} onCheckedChange={field.onChange} />
+                                </FormControl>
+                            </FormItem>
+                            )}
+                        />
+                            <FormField
+                            control={form.control}
+                            name="for_sale"
+                            render={({ field }) => (
+                            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                <div className="space-y-0.5">
+                                <FormLabel>List for Sale</FormLabel>
+                                <FormDescription>
+                                    Make this animal available on the marketplace.
+                                </FormDescription>
+                                </div>
+                                <FormControl>
+                                <Switch checked={field.value} onCheckedChange={field.onChange} />
+                                </FormControl>
+                            </FormItem>
+                            )}
+                        />
+                        </div>
+                        {isForSale && (
+                            <FormField
+                                control={form.control}
+                                name="sale_price"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Sale Price (PKR)</FormLabel>
+                                    <FormControl>
+                                    <Input type="number" placeholder="Enter sale price" {...field} />
+                                    </FormControl>
+                                    <FormDescription>Set the price for the marketplace listing.</FormDescription>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
                         )}
-                    />
-                )}
-              </div>
-            </ScrollArea>
+                    </div>
+                    </ScrollArea>
+                </div>
+                <div className="md:col-span-1 space-y-4">
+                    <FormLabel>Initial Photo</FormLabel>
+                    <div className="rounded-lg border bg-muted w-full aspect-video flex items-center justify-center relative group">
+                        {initialPhotos && initialPhotos.length > 0 ? (
+                            <Image src={initialPhotos[0]} alt="Initial animal photo" layout="fill" objectFit="cover" className="rounded-lg" />
+                        ) : (
+                            <div className="text-muted-foreground flex flex-col items-center">
+                                <Camera className="w-12 h-12" />
+                                <p>No Photo</p>
+                            </div>
+                        )}
+                         <Button type="button" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Camera className="mr-2 h-4 w-4" /> Change
+                        </Button>
+                    </div>
+                    <FormDescription>
+                        This is the first photo of the animal. Progress photos can be added later with weight records.
+                    </FormDescription>
+                </div>
+            </div>
             <DialogFooter className="pt-6">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel

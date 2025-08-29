@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import type { Animal, UserRole, WeightRecord } from '@/lib/types';
@@ -16,8 +17,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { format, parseISO } from 'date-fns';
 import { Button } from '../ui/button';
-import { PlusCircle } from 'lucide-react';
-import { useState } from 'react';
+import { PlusCircle, Camera } from 'lucide-react';
+import { useState, useMemo } from 'react';
 import { WeightRecordFormDialog } from './weight-record-form-dialog';
 import { useRouter } from 'next/navigation';
 
@@ -52,7 +53,15 @@ export function AnimalProgressModal({
     }
   }
 
-  const sortedWeightRecords = [...weightRecords].sort((a, b) => parseISO(b.date_recorded).getTime() - parseISO(a.date_recorded).getTime());
+  const sortedWeightRecords = useMemo(() => 
+    [...weightRecords].sort((a, b) => parseISO(b.date_recorded).getTime() - parseISO(a.date_recorded).getTime())
+  , [weightRecords]);
+
+  const latestPhoto = useMemo(() => {
+    const recordWithPhoto = sortedWeightRecords.find(r => r.photos && r.photos.length > 0);
+    return recordWithPhoto?.photos[0] || animal.current_photos[0];
+  }, [sortedWeightRecords, animal.current_photos]);
+
 
   return (
     <>
@@ -111,12 +120,12 @@ export function AnimalProgressModal({
                     </CardHeader>
                     <CardContent className="grid grid-cols-2 gap-4">
                         <div>
-                            <p className="text-center font-semibold mb-2">Initial Photos</p>
+                            <p className="text-center font-semibold mb-2">Initial Photo</p>
                             <Image src={animal.initial_photos[0]} alt="Initial photo" width={300} height={225} className="rounded-lg object-cover" data-ai-hint={`${animal.type}`} />
                         </div>
                          <div>
-                            <p className="text-center font-semibold mb-2">Current Photos</p>
-                            <Image src={animal.current_photos[0]} alt="Current photo" width={300} height={225} className="rounded-lg object-cover" data-ai-hint={`${animal.type}`} />
+                            <p className="text-center font-semibold mb-2">Most Recent Photo</p>
+                            <Image src={latestPhoto} alt="Current photo" width={300} height={225} className="rounded-lg object-cover" data-ai-hint={`${animal.type}`} />
                         </div>
                     </CardContent>
                 </Card>
@@ -136,6 +145,7 @@ export function AnimalProgressModal({
                         <Table>
                             <TableHeader>
                                 <TableRow>
+                                    <TableHead>Photo</TableHead>
                                     <TableHead>Date</TableHead>
                                     <TableHead>Weight (kg)</TableHead>
                                     <TableHead>Notes</TableHead>
@@ -144,6 +154,15 @@ export function AnimalProgressModal({
                             <TableBody>
                                 {sortedWeightRecords.map(record => (
                                     <TableRow key={record.id}>
+                                        <TableCell>
+                                            {record.photos && record.photos.length > 0 ? (
+                                                <Image src={record.photos[0]} alt="Progress" width={48} height={36} className="rounded-md object-cover" />
+                                            ) : (
+                                                <div className="w-12 h-9 bg-muted rounded-md flex items-center justify-center">
+                                                    <Camera className="w-4 h-4 text-muted-foreground" />
+                                                </div>
+                                            )}
+                                        </TableCell>
                                         <TableCell>{format(parseISO(record.date_recorded), 'MMM dd, yyyy')}</TableCell>
                                         <TableCell>{record.weight}</TableCell>
                                         <TableCell>{record.notes || 'N/A'}</TableCell>
