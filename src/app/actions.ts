@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { estimateAnimalValue } from '@/ai/flows/animal-valuation';
@@ -30,6 +31,7 @@ import {
     getFarmers,
     getPaymentsForMonth,
     getAnimalsByOwner,
+    getAnimals as getAnimalsFromDb,
 
 } from '@/services/firestore';
 import type { Animal, Expense, Payment, BreedingEvent, Customer, Location, Breed } from '@/lib/types';
@@ -296,7 +298,10 @@ export async function generateMonthlyInvoicesAction(role: 'super_admin' | 'farme
             for (const farmer of farmers) {
                 if (farmer.monthly_rearing_fee && farmer.monthly_rearing_fee > 0) {
                     const existingPayments = await getPaymentsForMonth(farmer.id, firstDay, lastDay);
-                    const farmFeeExists = existingPayments.some(p => p.payment_type === 'monthly_rearing' && !p.customer_id && !p.animal_id);
+                    // Check for a farm-level fee (no customer, no animal)
+                    const farmFeeExists = existingPayments.some(p => 
+                        p.payment_type === 'monthly_rearing' && !p.customer_id && !p.animal_id
+                    );
                     
                     if (!farmFeeExists) {
                         await addPaymentAction({
@@ -313,14 +318,17 @@ export async function generateMonthlyInvoicesAction(role: 'super_admin' | 'farme
             }
         } else if (role === 'farmer' && farmerId) {
             // A farmer generates invoices for all animals owned by their *customers*.
-            // The animals they own themselves don't generate invoices.
-            const allFarmerAnimals = await getAnimals(farmerId);
+            const allFarmerAnimals = await getAnimalsFromDb(farmerId);
             const customerOwnedAnimals = allFarmerAnimals.filter(a => a.owner_type === 'customer' && a.owner_id !== farmerId);
             
+            const existingPayments = await getPaymentsForMonth(farmerId, firstDay, lastDay);
+
             for (const animal of customerOwnedAnimals) {
                 if (animal.monthly_cost && animal.monthly_cost > 0) {
-                     const existingPayments = await getPaymentsForMonth(farmerId, firstDay, lastDay, animal.id);
-                     const animalFeeExists = existingPayments.some(p => p.payment_type === 'monthly_rearing');
+                     // Check for an animal-specific fee
+                     const animalFeeExists = existingPayments.some(p => 
+                        p.payment_type === 'monthly_rearing' && p.animal_id === animal.id
+                     );
 
                      if(!animalFeeExists) {
                         await addPaymentAction({

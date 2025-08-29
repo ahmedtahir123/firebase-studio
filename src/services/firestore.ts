@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -72,12 +73,18 @@ export async function getAnimals(farmerId: string): Promise<Animal[]> {
 export async function getAnimalsWithOwners(farmerId: string): Promise<AnimalWithOwner[]> {
     const [animals, customers, farmers] = await Promise.all([
       getAnimals(farmerId), 
-      getCustomers(farmerId),
+      getCustomersOnly(farmerId),
       getFarmers(),
     ]);
     const allLocations = await getLocations(farmerId);
     
     const ownerMap = new Map();
+    // A farmer can be an owner
+    const currentFarmer = await getFarmerById(farmerId);
+    if (currentFarmer) {
+        customers.push(currentFarmer);
+    }
+    
     customers.forEach(c => ownerMap.set(c.id, c.full_name));
     farmers.forEach(f => ownerMap.set(f.id, f.farm_name || f.full_name));
 
@@ -214,27 +221,18 @@ export async function getPayments(farmerId: string): Promise<Payment[]> {
     return paymentList;
 }
 
-export async function getPaymentsForMonth(farmerId: string, startDate: Date, endDate: Date, animalId?: string): Promise<Payment[]> {
-    const paymentsCol = collection(db, 'payments');
-    
-    const startTimestamp = Timestamp.fromDate(startDate);
-    const endTimestamp = Timestamp.fromDate(endDate);
+export async function getPaymentsForMonth(farmerId: string, startDate: Date, endDate: Date): Promise<Payment[]> {
+    // This function fetches all payments for a farmer and then filters in-memory.
+    // This avoids the need for a composite index in Firestore, which can be complex to manage.
+    const allPayments = await getPayments(farmerId);
 
-    const constraints = [
-        where('farmer_id', '==', farmerId),
-        where('due_date', '>=', startTimestamp),
-        where('due_date', '<=', endTimestamp)
-    ];
+    const startTimestamp = startDate.getTime();
+    const endTimestamp = endDate.getTime();
 
-    if (animalId) {
-        constraints.push(where('animal_id', '==', animalId));
-    }
-    
-    const q = query(paymentsCol, ...constraints);
-
-
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Payment));
+    return allPayments.filter(p => {
+        const dueDate = new Date(p.due_date).getTime();
+        return dueDate >= startTimestamp && dueDate <= endTimestamp;
+    });
 }
 
 
@@ -242,7 +240,7 @@ export async function getPaymentsWithNames(farmerId: string): Promise<PaymentWit
     const [payments, animals, customers, farmers] = await Promise.all([
         getPayments(farmerId),
         getAnimals(MOCK_ADMIN_USER.id), // Fetch all animals for mapping
-        getCustomers(MOCK_ADMIN_USER.id), // Fetch all customers for mapping
+        getCustomersOnly(MOCK_ADMIN_USER.id), // Fetch all customers for mapping
         getFarmers(),
     ]);
 
@@ -252,8 +250,8 @@ export async function getPaymentsWithNames(farmerId: string): Promise<PaymentWit
 
     return payments.map((p) => ({
         ...p,
-        animal_name: p.animal_id ? animalMap.get(p.animal_id) : 'N/A',
-        customer_name: p.customer_id ? customerMap.get(p.customer_id) : 'N/A',
+        animal_name: p.animal_id ? animalMap.get(p.animal_id) : undefined,
+        customer_name: p.customer_id ? customerMap.get(p.customer_id) : undefined,
         farmer_name: farmerMap.get(p.farmer_id) || 'N/A',
     }));
 }
