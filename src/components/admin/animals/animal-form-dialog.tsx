@@ -40,13 +40,17 @@ import {
 } from '@/lib/constants';
 import { Switch } from '@/components/ui/switch';
 import { getAnimalValuation, addAnimalAction, updateAnimalAction } from '@/app/actions';
-import { useState, useTransition, useEffect } from 'react';
+import { useState, useTransition, useEffect, useRef } from 'react';
 import { Loader, WandSparkles, Camera } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useRouter } from 'next/navigation';
 import type { Animal, Breed, Customer, Location } from '@/lib/types';
 import Image from 'next/image';
+import { storage } from '@/lib/firebase';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { v4 as uuidv4 } from 'uuid';
+import { Progress } from '@/components/ui/progress';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name is too short'),
@@ -85,9 +89,12 @@ interface AnimalFormDialogProps {
 export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, locations, farmerId }: AnimalFormDialogProps) {
   const [isAiValuating, startAiValuationTransition] = useTransition();
   const [isSubmitting, startSubmittingTransition] = useTransition();
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [aiReasoning, setAiReasoning] = useState('');
   const { toast } = useToast();
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<AnimalFormValues>({
     resolver: zodResolver(formSchema),
@@ -230,15 +237,42 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
     return `${owner.full_name} (Customer)`;
   }
   
-  const handleSimulatedUpload = () => {
-    const randomId = Math.floor(Math.random() * 1000);
-    const newPhotoUrl = `https://picsum.photos/seed/${randomId}/400/300`;
-    form.setValue('initial_photos', [newPhotoUrl]);
-    toast({
-        title: "Photo Changed!",
-        description: "A new placeholder image has been set.",
-    });
-  }
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    try {
+        const storageRef = ref(storage, `animal-photos/${uuidv4()}-${file.name}`);
+        const uploadTask = uploadBytes(storageRef, file);
+
+        // This is a simplified progress simulation. For real progress, you'd use uploadTask.on('state_changed', ...)
+        setUploadProgress(50);
+
+        await uploadTask;
+        const downloadURL = await getDownloadURL(storageRef);
+
+        setUploadProgress(100);
+        form.setValue('initial_photos', [downloadURL]);
+
+        toast({
+            title: "Upload Successful",
+            description: "New animal photo has been uploaded.",
+        });
+
+    } catch (error) {
+        console.error("Upload failed", error);
+        toast({
+            variant: "destructive",
+            title: "Upload Failed",
+            description: "Could not upload the image. Please try again.",
+        });
+    } finally {
+        setIsUploading(false);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -571,18 +605,28 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
                 </div>
                 <div className="md:col-span-1 space-y-4">
                     <FormLabel>Initial Photo</FormLabel>
+                     <input type="file" ref={fileInputRef} onChange={handleFileSelect} className="hidden" accept="image/*" />
                     <div className="rounded-lg border bg-muted w-full aspect-video flex items-center justify-center relative group">
-                        {initialPhotos && initialPhotos.length > 0 ? (
-                            <Image src={initialPhotos[0]} alt="Initial animal photo" layout="fill" objectFit="cover" className="rounded-lg" />
+                        {isUploading ? (
+                             <div className="w-full px-4 text-center">
+                                <p className="text-sm mb-2">Uploading...</p>
+                                <Progress value={uploadProgress} />
+                             </div>
                         ) : (
-                            <div className="text-muted-foreground flex flex-col items-center">
-                                <Camera className="w-12 h-12" />
-                                <p>No Photo</p>
-                            </div>
+                            <>
+                                {initialPhotos && initialPhotos.length > 0 ? (
+                                    <Image src={initialPhotos[0]} alt="Initial animal photo" layout="fill" objectFit="cover" className="rounded-lg" />
+                                ) : (
+                                    <div className="text-muted-foreground flex flex-col items-center">
+                                        <Camera className="w-12 h-12" />
+                                        <p>No Photo</p>
+                                    </div>
+                                )}
+                                <Button type="button" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
+                                    <Camera className="mr-2 h-4 w-4" /> Change
+                                </Button>
+                            </>
                         )}
-                         <Button type="button" size="sm" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={handleSimulatedUpload}>
-                            <Camera className="mr-2 h-4 w-4" /> Change
-                        </Button>
                     </div>
                     <FormDescription>
                         This is the first photo of the animal. Progress photos can be added later with weight records.
@@ -593,8 +637,8 @@ export function AnimalFormDialog({ open, onOpenChange, animal, owners, breeds, l
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <Loader className="animate-spin mr-2" />}
+              <Button type="submit" disabled={isSubmitting || isUploading}>
+                {(isSubmitting || isUploading) && <Loader className="animate-spin mr-2" />}
                 {animal ? 'Update Animal' : 'Save Animal'}
               </Button>
             </DialogFooter>
