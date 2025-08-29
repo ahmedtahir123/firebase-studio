@@ -1,3 +1,4 @@
+
 // This is a new file: src/components/customer/weight-record-form-dialog.tsx
 'use client';
 
@@ -56,6 +57,7 @@ export function WeightRecordFormDialog({ open, onOpenChange, animalId }: WeightR
   const form = useForm<WeightRecordFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      weight: undefined,
       date_recorded: new Date(),
       notes: '',
     },
@@ -109,7 +111,7 @@ export function WeightRecordFormDialog({ open, onOpenChange, animalId }: WeightR
                   <FormItem>
                     <FormLabel>Weight (kg)</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="e.g., 455" {...field} />
+                      <Input type="number" placeholder="e.g., 455" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
