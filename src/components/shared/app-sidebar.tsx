@@ -88,9 +88,22 @@ export function AppSidebar({ role, farmerId, farmName }: { role: UserRole, farme
           </SidebarMenuButton>
         </Link>
       </SidebarMenuItem>
-      {role === 'farmer' && (
-        <>
-          <SidebarMenuItem>
+      <SidebarMenuItem>
+        <Link href={`/payments?${queryString}`}>
+          <SidebarMenuButton
+            isActive={isActive('/payments')}
+            icon={<Receipt />}
+          >
+            Payments
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+    </>
+  );
+  
+  const farmerOnlyLinks = (
+     <>
+        <SidebarMenuItem>
             <Link href={`/breeding?${queryString}`}>
               <SidebarMenuButton
                 isActive={isActive('/breeding')}
@@ -120,50 +133,38 @@ export function AppSidebar({ role, farmerId, farmName }: { role: UserRole, farme
               </SidebarMenuButton>
             </Link>
           </SidebarMenuItem>
-        </>
-      )}
-      <SidebarMenuItem>
-        <Link href={`/marketplace?${queryString}`}>
-          <SidebarMenuButton
-            isActive={isActive('/marketplace')}
-            icon={<ShoppingCart />}
-          >
-            Marketplace
-          </SidebarMenuButton>
-        </Link>
-      </SidebarMenuItem>
-      <SidebarMenuItem>
-        <Link href={`/payments?${queryString}`}>
-          <SidebarMenuButton
-            isActive={isActive('/payments')}
-            icon={<Receipt />}
-          >
-            Payments
-          </SidebarMenuButton>
-        </Link>
-      </SidebarMenuItem>
-      <SidebarMenuItem>
-        <Link href={`/expenses?${queryString}`}>
-          <SidebarMenuButton
-            isActive={isActive('/expenses')}
-            icon={<FileText />}
-          >
-            Expenses
-          </SidebarMenuButton>
-        </Link>
-      </SidebarMenuItem>
-      <SidebarMenuItem>
-        <Link href={`/reports?${queryString}`}>
-          <SidebarMenuButton
-            isActive={isActive('/reports')}
-            icon={<AreaChart />}
-          >
-            Reports
-          </SidebarMenuButton>
-        </Link>
-      </SidebarMenuItem>
-    </>
-  );
+           <SidebarMenuItem>
+            <Link href={`/marketplace?${queryString}`}>
+              <SidebarMenuButton
+                isActive={isActive('/marketplace')}
+                icon={<ShoppingCart />}
+              >
+                Marketplace
+              </SidebarMenuButton>
+            </Link>
+          </SidebarMenuItem>
+           <SidebarMenuItem>
+            <Link href={`/expenses?${queryString}`}>
+              <SidebarMenuButton
+                isActive={isActive('/expenses')}
+                icon={<FileText />}
+              >
+                Expenses
+              </SidebarMenuButton>
+            </Link>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <Link href={`/reports?${queryString}`}>
+              <SidebarMenuButton
+                isActive={isActive('/reports')}
+                icon={<AreaChart />}
+              >
+                Reports
+              </SidebarMenuButton>
+            </Link>
+          </SidebarMenuItem>
+     </>
+  )
 
   const customerLinks = (
      <>
@@ -207,7 +208,12 @@ export function AppSidebar({ role, farmerId, farmName }: { role: UserRole, farme
               {farmerLinks}
             </>
           )}
-          {role === 'farmer' && farmerLinks}
+          {role === 'farmer' && (
+            <>
+                {farmerLinks}
+                {farmerOnlyLinks}
+            </>
+          )}
           {role === 'customer' && customerLinks}
         </SidebarMenu>
       </SidebarContent>
