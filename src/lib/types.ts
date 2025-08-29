@@ -59,6 +59,12 @@ export interface AnimalWithOwner extends Animal {
   location_name: string;
 }
 
+export interface AnimalForSale extends Animal {
+  seller_name: string;
+  farm_location: string;
+  seller_phone: string;
+}
+
 
 export interface WeightRecord {
   id: string;

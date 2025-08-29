@@ -1,10 +1,11 @@
 
 
+
 'use server';
 
 import { db } from '@/lib/firebase';
 import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, query, where, limit, getDoc, collectionGroup } from 'firebase/firestore';
-import type { Animal, AnimalWithOwner, Expense, Payment, PaymentWithNames, BreedingEvent, WeightRecord, Customer, Location, Breed, CustomerWithFarmer } from '@/lib/types';
+import type { Animal, AnimalForSale, AnimalWithOwner, Expense, Payment, PaymentWithNames, BreedingEvent, WeightRecord, Customer, Location, Breed, CustomerWithFarmer } from '@/lib/types';
 import { serializeFirestoreTimestamp } from '@/lib/utils';
 import { MOCK_ADMIN_USER } from '@/lib/constants';
 
@@ -97,16 +98,32 @@ export async function getAnimalsWithOwners(farmerId: string): Promise<AnimalWith
     }));
 }
 
-export async function getAnimalsForSale(): Promise<Animal[]> {
+export async function getAnimalsForSale(): Promise<AnimalForSale[]> {
     const animalsCol = collection(db, 'animals');
     const q = query(animalsCol, where('for_sale', '==', true));
-    const animalSnapshot = await getDocs(q);
+    const [animalSnapshot, farmers] = await Promise.all([
+        getDocs(q),
+        getFarmers(),
+    ]);
+
+    const farmerMap = new Map(farmers.map(f => [f.id, f]));
+
     const animalList = animalSnapshot.docs.map(doc => {
-      const data = doc.data();
-      const created_date = data.created_date instanceof Timestamp ? serializeFirestoreTimestamp(data.created_date) : new Date().toISOString();
-      const updated_date = data.updated_date instanceof Timestamp ? serializeFirestoreTimestamp(data.updated_date) : new Date().toISOString();
+      const data = doc.data() as Animal;
+      const farmer = farmerMap.get(data.farmer_id);
+      
+      const created_date = data.created_date instanceof Timestamp ? serializeFirestoreTimestamp(data.created_date as unknown as Timestamp) : new Date().toISOString();
+      const updated_date = data.updated_date instanceof Timestamp ? serializeFirestoreTimestamp(data.updated_date as unknown as Timestamp) : new Date().toISOString();
   
-      return { id: doc.id, ...data, created_date, updated_date } as Animal;
+      return { 
+        ...data, 
+        id: doc.id,
+        created_date, 
+        updated_date,
+        seller_name: farmer?.farm_name || farmer?.full_name || 'Unknown Seller',
+        farm_location: farmer?.farm_location || 'N/A',
+        seller_phone: farmer?.phone_number || 'N/A',
+      } as AnimalForSale;
     });
     return animalList;
 }
@@ -222,8 +239,6 @@ export async function getPayments(farmerId: string): Promise<Payment[]> {
 }
 
 export async function getPaymentsForMonth(farmerId: string, startDate: Date, endDate: Date): Promise<Payment[]> {
-    // This function fetches all payments for a farmer and then filters in-memory.
-    // This avoids the need for a composite index in Firestore, which can be complex to manage.
     const allPayments = await getPayments(farmerId);
 
     const startTimestamp = startDate.getTime();
