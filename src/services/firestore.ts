@@ -217,24 +217,21 @@ export async function getPayments(farmerId: string): Promise<Payment[]> {
 export async function getPaymentsForMonth(farmerId: string, startDate: Date, endDate: Date, animalId?: string): Promise<Payment[]> {
     const paymentsCol = collection(db, 'payments');
     
-    let q;
     const startTimestamp = Timestamp.fromDate(startDate);
     const endTimestamp = Timestamp.fromDate(endDate);
 
+    const constraints = [
+        where('farmer_id', '==', farmerId),
+        where('due_date', '>=', startTimestamp),
+        where('due_date', '<=', endTimestamp)
+    ];
+
     if (animalId) {
-        q = query(paymentsCol, 
-            where('farmer_id', '==', farmerId),
-            where('animal_id', '==', animalId),
-            where('due_date', '>=', startTimestamp),
-            where('due_date', '<=', endTimestamp)
-        );
-    } else {
-        q = query(paymentsCol, 
-            where('farmer_id', '==', farmerId),
-            where('due_date', '>=', startTimestamp),
-            where('due_date', '<=', endTimestamp)
-        );
+        constraints.push(where('animal_id', '==', animalId));
     }
+    
+    const q = query(paymentsCol, ...constraints);
+
 
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Payment));

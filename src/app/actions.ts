@@ -296,7 +296,7 @@ export async function generateMonthlyInvoicesAction(role: 'super_admin' | 'farme
             for (const farmer of farmers) {
                 if (farmer.monthly_rearing_fee && farmer.monthly_rearing_fee > 0) {
                     const existingPayments = await getPaymentsForMonth(farmer.id, firstDay, lastDay);
-                    const farmFeeExists = existingPayments.some(p => p.payment_type === 'monthly_rearing' && !p.customer_id);
+                    const farmFeeExists = existingPayments.some(p => p.payment_type === 'monthly_rearing' && !p.customer_id && !p.animal_id);
                     
                     if (!farmFeeExists) {
                         await addPaymentAction({
@@ -312,8 +312,12 @@ export async function generateMonthlyInvoicesAction(role: 'super_admin' | 'farme
                 }
             }
         } else if (role === 'farmer' && farmerId) {
-            const animals = await getAnimalsByOwner(farmerId);
-            for (const animal of animals) {
+            // A farmer generates invoices for all animals owned by their *customers*.
+            // The animals they own themselves don't generate invoices.
+            const allFarmerAnimals = await getAnimals(farmerId);
+            const customerOwnedAnimals = allFarmerAnimals.filter(a => a.owner_type === 'customer' && a.owner_id !== farmerId);
+            
+            for (const animal of customerOwnedAnimals) {
                 if (animal.monthly_cost && animal.monthly_cost > 0) {
                      const existingPayments = await getPaymentsForMonth(farmerId, firstDay, lastDay, animal.id);
                      const animalFeeExists = existingPayments.some(p => p.payment_type === 'monthly_rearing');
