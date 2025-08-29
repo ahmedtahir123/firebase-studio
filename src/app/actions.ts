@@ -36,7 +36,22 @@ import {
 } from '@/services/firestore';
 import type { Animal, Expense, Payment, BreedingEvent, Customer, Location, Breed } from '@/lib/types';
 import { endOfMonth, startOfMonth } from 'date-fns';
+import { seedDatabase } from '@/lib/seed-action';
 
+
+export async function seedDatabaseAction(): Promise<{success: boolean; message: string}> {
+    try {
+        await seedDatabase();
+        return { success: true, message: 'Database has been cleared and populated with sample data.' };
+    } catch (error) {
+        console.error('Error during database seeding action:', error);
+        let message = "An unexpected error occurred during seeding.";
+        if (error instanceof Error) {
+            message = error.message;
+        }
+        return { success: false, message };
+    }
+}
 
 export async function getAnimalValuation(input: EstimateAnimalValueInput) {
   try {

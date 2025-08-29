@@ -1,11 +1,42 @@
+
+'use client';
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Loader, DatabaseZap } from 'lucide-react';
 import { AppLogo } from '@/components/shared/icons';
+import { seedDatabaseAction } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
+import { useTransition } from 'react';
 
 export default function Home() {
+  const [isSeeding, startSeedingTransition] = useTransition();
+  const { toast } = useToast();
+
+  const handleSeedDatabase = () => {
+    startSeedingTransition(async () => {
+      toast({
+        title: 'Database Seeding Started',
+        description: 'Please wait, this may take a moment...',
+      });
+      const result = await seedDatabaseAction();
+      if (result.success) {
+        toast({
+          title: 'Database Seeding Successful',
+          description: result.message,
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Database Seeding Failed',
+          description: result.message,
+        });
+      }
+    });
+  };
+
   return (
     <div className="flex flex-col min-h-screen">
       <header className="p-4 flex items-center gap-2">
@@ -35,6 +66,16 @@ export default function Home() {
                   <Link href="/login">
                     Customer Login <ArrowRight className="ml-2" />
                   </Link>
+                </Button>
+              </div>
+               <div className="flex justify-center md:justify-start pt-4">
+                 <Button onClick={handleSeedDatabase} disabled={isSeeding} variant="destructive">
+                  {isSeeding ? (
+                    <Loader className="mr-2 animate-spin" />
+                  ) : (
+                    <DatabaseZap className="mr-2" />
+                  )}
+                  {isSeeding ? 'Seeding Database...' : 'Seed Database'}
                 </Button>
               </div>
             </div>
